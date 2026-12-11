@@ -452,6 +452,37 @@
             flex-shrink: 0;
         }
 
+        /* ---------- Coalizioni (tabella) ---------- */
+        .table-risultati.con-coalizioni td { background: var(--ist-white); }
+        .table-risultati.con-coalizioni td:first-child { border-left: 4px solid transparent; }
+        .table-risultati.con-coalizioni tr.coalizione-row td {
+            background: var(--ist-azure-mid);
+            border-bottom-color: var(--ist-azure-mid);
+            color: var(--ist-blue-deep);
+            font-weight: 700;
+        }
+        .table-risultati.con-coalizioni tr.membro-coalizione td { background: var(--ist-azure); }
+        .table-risultati.con-coalizioni tr.membro-coalizione td:first-child { padding-left: 1.6rem; }
+        .coalizione-bar {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 0 0 1px var(--ist-line);
+        }
+        .coalizione-tag {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--ist-blue);
+            border: 1px solid var(--ist-blue);
+            border-radius: 3px;
+            padding: 0 0.35rem;
+            line-height: 1.5;
+        }
+
         .table-wrap { overflow-x: auto; }
 
         .section-divider {
@@ -511,6 +542,22 @@
             border: 1px solid var(--ist-line);
             background: var(--ist-white);
         }
+        /* Legenda raggruppata per coalizione */
+        .parlamento-legend .legend-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            border-left: 4px solid var(--ist-line);
+            padding-left: 0.6rem;
+        }
+        .parlamento-legend .legend-coalizione {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--ist-blue-deep);
+        }
+
         .parlamento-total {
             text-align: center;
             font-weight: 700;
@@ -761,10 +808,58 @@
             return { punti, righe, raggioInterno, raggioEsterno };
         }
 
-        // Costruisce un emiciclo "parlamento" a partire dai seggi di ciascun partito
-        function costruisciGraficoParlamento(partiti) {
+        // Colore di una coalizione: preso dall'elenco "coalizioni" dell'elezione
+        // (nome + colore); grigio neutro se la coalizione non è definita lì.
+        function coloreCoalizione(nome, elezione) {
+            const def = ((elezione && elezione.coalizioni) || [])
+                .find(c => normalizzaTesto(c.nome) === normalizzaTesto(nome));
+            return (def && def.colore) || '#8A8F98';
+        }
+
+        // Raggruppa i partiti per coalizione (campo "coalizione" di ciascun partito).
+        // Ogni blocco è una coalizione oppure un partito singolo non apparentato
+        // (coalizione: null). L'ordine dei blocchi segue la prima comparsa nei dati.
+        // Di ogni partito si conserva l'indice originale, per non cambiare i colori
+        // di ripiego della palette.
+        function raggruppaPerCoalizione(partiti, elezione) {
+            const blocchi = [];
+            const perNome = new Map();
+            partiti.forEach((partito, idx) => {
+                const nomeC = partito.coalizione ? String(partito.coalizione).trim() : '';
+                if (!nomeC) {
+                    blocchi.push({ coalizione: null, voci: [{ partito, idx }] });
+                    return;
+                }
+                const chiave = normalizzaTesto(nomeC);
+                let blocco = perNome.get(chiave);
+                if (!blocco) {
+                    blocco = { coalizione: { nome: nomeC, colore: coloreCoalizione(nomeC, elezione) }, voci: [] };
+                    perNome.set(chiave, blocco);
+                    blocchi.push(blocco);
+                }
+                blocco.voci.push({ partito, idx });
+            });
+            blocchi.forEach(blocco => {
+                blocco.seggi = blocco.voci.reduce((acc, v) => acc + (parseInt(v.partito.seggi, 10) || 0), 0);
+                blocco.perc = blocco.voci.reduce((acc, v) => acc + percentualeNumerica(v.partito.percentuale), 0);
+                const conVoti = blocco.voci.filter(v => v.partito.voti !== undefined && v.partito.voti !== null && v.partito.voti !== '');
+                blocco.voti = conVoti.length ? conVoti.reduce((acc, v) => acc + (Number(v.partito.voti) || 0), 0) : null;
+            });
+            return blocchi;
+        }
+
+        // Costruisce un emiciclo "parlamento" a partire dai seggi di ciascun partito.
+        // Se l'elezione ha coalizioni, i partiti della stessa coalizione vengono
+        // affiancati, con una fascia ad arco nel colore della coalizione e la
+        // legenda raggruppata.
+        function costruisciGraficoParlamento(partiti, elezione) {
             const totaleSeggi = partiti.reduce((acc, p) => acc + (parseInt(p.seggi, 10) || 0), 0);
             if (totaleSeggi <= 0) return '';
+
+            const haCoalizioni = partiti.some(p => p.coalizione);
+            const blocchi = raggruppaPerCoalizione(partiti, elezione);
+            // Senza coalizioni l'ordine resta quello di inserimento, come prima
+            const voci = blocchi.flatMap(b => b.voci);
 
             // Un punto per ogni seggio, sempre: 250 seggi -> 250 pallini, 25 -> 25
             const { punti, righe, raggioInterno, raggioEsterno } = generaPuntiSemicircolo(totaleSeggi);
@@ -781,36 +876,81 @@
 
             let indicePunto = 0;
             let cerchi = '';
-            partiti.forEach((partito, idx) => {
-                const seggi = parseInt(partito.seggi, 10) || 0;
-                const colore = coloreDiPartito(partito, idx);
-                for (let i = 0; i < seggi && indicePunto < punti.length; i++, indicePunto++) {
-                    const p = punti[indicePunto];
-                    cerchi += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${raggioPallino.toFixed(1)}" fill="${colore}"><title>${partito.nome} (${seggi} seggi)</title></circle>`;
-                }
+            const intervalli = []; // per ogni blocco: primo e ultimo punto occupato
+            blocchi.forEach(blocco => {
+                const inizio = indicePunto;
+                blocco.voci.forEach(({ partito, idx }) => {
+                    const seggi = parseInt(partito.seggi, 10) || 0;
+                    const colore = coloreDiPartito(partito, idx);
+                    const titolo = partito.coalizione
+                        ? `${partito.nome} — ${partito.coalizione} (${seggi} seggi)`
+                        : `${partito.nome} (${seggi} seggi)`;
+                    for (let i = 0; i < seggi && indicePunto < punti.length; i++, indicePunto++) {
+                        const p = punti[indicePunto];
+                        cerchi += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${raggioPallino.toFixed(1)}" fill="${colore}"><title>${titolo}</title></circle>`;
+                    }
+                });
+                intervalli.push({ blocco, inizio, fine: indicePunto - 1 });
             });
             // Eventuali punti rimanenti (per scostamenti nei dati) assegnati all'ultimo partito
-            while (indicePunto < punti.length && partiti.length > 0) {
-                const ultimo = partiti[partiti.length - 1];
+            while (indicePunto < punti.length && voci.length > 0) {
+                const ultimo = voci[voci.length - 1];
                 const p = punti[indicePunto];
-                cerchi += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${raggioPallino.toFixed(1)}" fill="${coloreDiPartito(ultimo, partiti.length - 1)}"></circle>`;
+                cerchi += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${raggioPallino.toFixed(1)}" fill="${coloreDiPartito(ultimo.partito, ultimo.idx)}"></circle>`;
                 indicePunto++;
+                if (intervalli.length) intervalli[intervalli.length - 1].fine = indicePunto - 1;
+            }
+
+            // Fasce ad arco delle coalizioni, appena fuori dall'emiciclo. Il confine
+            // fra due blocchi è il punto medio fra i loro seggi adiacenti.
+            let archi = '';
+            if (haCoalizioni) {
+                const cx = 250, cy = 230;
+                const R = raggioEsterno + raggioPallino + 7;
+                const gap = 0.012;
+                const pt = a => `${(cx + R * Math.cos(a)).toFixed(1)} ${(cy - R * Math.sin(a)).toFixed(1)}`;
+                intervalli.forEach((it, k) => {
+                    if (!it.blocco.coalizione || it.fine < it.inizio) return;
+                    const prec = intervalli[k - 1];
+                    const succ = intervalli[k + 1];
+                    const aInizio = prec && prec.fine >= prec.inizio
+                        ? (punti[it.inizio].angolo + punti[prec.fine].angolo) / 2
+                        : punti[it.inizio].angolo + 0.02;
+                    const aFine = succ && succ.fine >= succ.inizio
+                        ? (punti[it.fine].angolo + punti[succ.inizio].angolo) / 2
+                        : punti[it.fine].angolo - 0.02;
+                    const a1 = Math.min(Math.PI, aInizio) - gap;
+                    const a2 = Math.max(0, aFine) + gap;
+                    if (a1 <= a2) return;
+                    archi += `<path d="M ${pt(a1)} A ${R} ${R} 0 0 1 ${pt(a2)}" fill="none" stroke="${it.blocco.coalizione.colore}" stroke-width="5" stroke-linecap="round"><title>${it.blocco.coalizione.nome} (${it.blocco.seggi} seggi)</title></path>`;
+                });
             }
 
             const svg = `
-                <svg viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafico a emiciclo del parlamento">
+                <svg viewBox="${haCoalizioni ? '0 -16 500 276' : '0 0 500 260'}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Grafico a emiciclo del parlamento">
+                    ${archi}
                     ${cerchi}
                 </svg>
             `;
 
-            const legenda = partiti.map((partito, idx) => `
+            const voceLegenda = ({ partito, idx }) => `
                 <div class="legend-item">
                     ${partito.logo
                         ? `<img class="legend-logo" src="${partito.logo}" alt="${partito.nome}">`
                         : `<span class="swatch" style="background:${coloreDiPartito(partito, idx)}"></span>`}
                     <span>${partito.nome} &mdash; ${partito.seggi} seggi</span>
                 </div>
-            `).join('');
+            `;
+
+            const legenda = haCoalizioni
+                ? blocchi.map(blocco => blocco.coalizione
+                    ? `<div class="legend-group" style="border-left-color:${blocco.coalizione.colore}">
+                            <div class="legend-coalizione">${blocco.coalizione.nome} &mdash; ${blocco.seggi} seggi</div>
+                            ${blocco.voci.map(voceLegenda).join('')}
+                        </div>`
+                    : `<div class="legend-group">${blocco.voci.map(voceLegenda).join('')}</div>`
+                ).join('')
+                : voci.map(voceLegenda).join('');
 
             return `
                 <div class="parlamento-box">
@@ -1203,28 +1343,57 @@
                 // in redazione, che invece resta quello usato per il grafico): il colore/swatch di
                 // ciascun partito continua però a usare l'indice originale, così resta coerente con
                 // il grafico e la legenda anche dopo il riordinamento.
-                const partitiOrdinatiPerTabella = partiti
-                    .map((partito, idx) => ({ partito, idx }))
-                    .sort((a, b) => percentualeNumerica(b.partito.percentuale) - percentualeNumerica(a.partito.percentuale));
+                // Se l'elezione ha coalizioni, i partiti sono raggruppati sotto la riga della
+                // coalizione (voti, % e seggi sommati); le coalizioni e i partiti non apparentati
+                // sono ordinati fra loro per percentuale complessiva.
+                const haCoalizioni = partiti.some(p => p.coalizione);
+                const formattaVotiCella = (v) => (v === undefined || v === null || v === '')
+                    ? '—'
+                    : (typeof v === 'number' ? v.toLocaleString('it-IT') : v);
+                const formattaPercAggregata = (n) =>
+                    n.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + '%';
 
-                let righeTabella = '';
-                partitiOrdinatiPerTabella.forEach(({ partito, idx }) => {
+                const rigaPartito = ({ partito, idx }, classeRiga, coloreBordo) => {
                     const iconaPartito = partito.logo
                         ? `<img class="partito-logo" src="${partito.logo}" alt="${partito.nome}">`
                         : `<span class="swatch" style="background:${coloreDiPartito(partito, idx)}"></span>`;
-                    righeTabella += `
-                        <tr>
-                            <td><div class="partito-cell">${iconaPartito}<strong>${partito.nome}</strong></div></td>
-                            <td>${partito.voti.toLocaleString('it-IT')}</td>
-                            <td>${partito.percentuale}</td>
-                            ${mostraSeggi ? `<td>${partito.seggi}</td>` : ''}
+                    return `
+                        <tr${classeRiga ? ` class="${classeRiga}"` : ''}>
+                            <td${coloreBordo ? ` style="border-left-color:${coloreBordo}"` : ''}><div class="partito-cell">${iconaPartito}<strong>${partito.nome}</strong></div></td>
+                            <td>${formattaVotiCella(partito.voti)}</td>
+                            <td>${partito.percentuale ?? '—'}</td>
+                            ${mostraSeggi ? `<td>${partito.seggi ?? '—'}</td>` : ''}
                         </tr>
                     `;
+                };
+
+                const blocchiTabella = raggruppaPerCoalizione(partiti, elezione);
+                blocchiTabella.forEach(blocco => {
+                    blocco.voci.sort((a, b) => percentualeNumerica(b.partito.percentuale) - percentualeNumerica(a.partito.percentuale));
+                });
+                blocchiTabella.sort((a, b) => b.perc - a.perc);
+
+                let righeTabella = '';
+                blocchiTabella.forEach(blocco => {
+                    if (!blocco.coalizione) {
+                        righeTabella += blocco.voci.map(v => rigaPartito(v)).join('');
+                        return;
+                    }
+                    const c = blocco.coalizione;
+                    righeTabella += `
+                        <tr class="coalizione-row">
+                            <td style="border-left-color:${c.colore}"><div class="partito-cell"><span class="coalizione-bar" style="background:${c.colore}"></span><strong>${c.nome}</strong><span class="coalizione-tag">Coalizione</span></div></td>
+                            <td>${formattaVotiCella(blocco.voti)}</td>
+                            <td>${formattaPercAggregata(blocco.perc)}</td>
+                            ${mostraSeggi ? `<td>${blocco.seggi}</td>` : ''}
+                        </tr>
+                    `;
+                    righeTabella += blocco.voci.map(v => rigaPartito(v, 'membro-coalizione', c.colore)).join('');
                 });
 
                 // Grafico parlamento, mostrato solo se ci sono più partiti con seggi assegnati
                 const partitiConSeggi = partiti.filter(p => (parseInt(p.seggi, 10) || 0) > 0);
-                const graficoParlamento = (mostraSeggi && partitiConSeggi.length > 1) ? costruisciGraficoParlamento(partitiConSeggi) : '';
+                const graficoParlamento = (mostraSeggi && partitiConSeggi.length > 1) ? costruisciGraficoParlamento(partitiConSeggi, elezione) : '';
 
                 // Per il referendum, al posto dell'emiciclo si usa la barra SI/NO in stile Eligendo
                 const graficoReferendum = codiceTipo === 'R' ? costruisciGraficoReferendum(elezione, partiti) : '';
@@ -1272,7 +1441,7 @@
                     ${graficoReferendum}
 
                     <div class="table-wrap">
-                        <table class="table-risultati">
+                        <table class="table-risultati${haCoalizioni ? ' con-coalizioni' : ''}">
                             <thead>
                                 <tr>
                                     <th>${codiceTipo === 'R' ? 'Opzione' : 'Lista / Partito'}</th>
