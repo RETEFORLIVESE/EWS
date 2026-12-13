@@ -1262,7 +1262,119 @@ const creaRedazione = function () {
   if (token) carica(); else entra();
 };
 
-const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n(' + creaRedazione + ')();\n';
+const creaRedazioneCorte = function () {
+  'use strict';
+  var box = document.getElementById('ews-redazione');
+  var R = window.RedMD, token = sessionStorage.getItem('red_token_cc'), atti = [], atto = null, pulito = '';
+  var el = function (tag, t, p) { var e = document.createElement(tag); if (t) e.textContent = t; if (p) p.appendChild(e); return e; };
+  el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
+  el('h3', 'Redazione della Corte Costituzionale', editor);
+  var cerca = el('input', '', editor); cerca.placeholder = 'Cerca atto…';
+  var scelta = el('select', '', editor), pubblica = el('button', 'Pubblica sentenza', editor), esci = el('button', 'Esci', editor);
+  var area = el('div', '', editor); area.className = 'area';
+  var testo = el('textarea', '', area), vista = el('div', '', area); vista.className = 'vista';
+  var dici = function (t) { msg.textContent = t || ''; };
+  var lascia = function () { return testo.value === pulito || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
+  addEventListener('beforeunload', function (e) { if (testo.value !== pulito) { e.preventDefault(); e.returnValue = ''; } });
+
+  function chiama(query, corpo) {
+    var opz = { cache: 'no-store', headers: token ? { Authorization: 'Bearer ' + token } : {} };
+    if (corpo) { opz.method = 'POST'; opz.headers['Content-Type'] = 'application/json'; opz.body = JSON.stringify(corpo); }
+    return fetch('/api/corte' + query, opz).then(function (r) {
+      return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; });
+    });
+  }
+  function errore(e) { if (e.stato === 401 && token) { entra(); dici(e.message + ' Il testo resta qui sotto.'); } else dici(e.message); }
+  function riempi() {
+    var q = cerca.value.toLowerCase(); scelta.textContent = '';
+    el('option', 'Scegli l’atto…', scelta).value = '';
+    atti.forEach(function (a) { if (a.stato !== 'annullato' && String(a.titolo).toLowerCase().indexOf(q) >= 0) el('option', a.titolo + (a.stato === 'abrogato' ? ' (abrogato)' : ''), scelta).value = a.id; });
+  }
+  function leggi() {
+    var m = testo.value.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    if (!m) throw new Error('Manca la scheda tra le due righe ---.');
+    var d = {};
+    m[1].split('\n').forEach(function (r) { var i = r.indexOf(':'); if (i > 0) d[r.slice(0, i).trim()] = r.slice(i + 1).trim(); });
+    var parti = m[2].split(/^## Testo[ \t]*$/m), capo = parti[0].split(/^## (Motivazione|Dispositivo)[ \t]*$/m);
+    for (var i = 1; i < capo.length; i += 2) d[capo[i].toLowerCase()] = capo[i + 1].trim();
+    d.tipo = String(d.tipo || '').toLowerCase();
+    if (d.tipo === 'modifica') {
+      var scheda = R.attoToMd(atto).match(/^---[\s\S]*?\n---\n/)[0];
+      d.articoli = R.mdToAtto(scheda + '\n' + (parti[1] || '').trim(), atto).articoli;
+    }
+    return d;
+  }
+  function piatto(a) { return a ? [a.rubrica].concat((a.commi || []).map(function (c) { return [c.testo].concat(c.sottocommi || []).join('\n– '); })).filter(Boolean).join('\n') : ''; }
+  function anteprima() {
+    vista.textContent = '';
+    if (!atto) return;
+    try {
+      var d = leggi();
+      el('h2', 'Sentenza ' + (d.numero || '?') + '/' + (d.anno || '') + ' – ' + d.tipo, vista);
+      el('p', atto.titolo, vista); el('h4', 'Motivazione', vista); el('p', d.motivazione, vista); el('h4', 'Dispositivo', vista); el('p', d.dispositivo, vista);
+      if (!d.articoli) return;
+      var mappa = function (arr) { var o = {}; (arr || []).forEach(function (a) { if (a.tipo !== 'titolo') o[a.numero] = a; }); return o; };
+      var p = mappa(atto.articoli), n = mappa(d.articoli);
+      Object.keys(Object.assign({}, p, n)).forEach(function (k) {
+        if (piatto(p[k]) === piatto(n[k])) return;
+        el('h4', 'Art. ' + k, vista);
+        var t = el('table', '', vista), h = el('tr', '', t), r = el('tr', '', t);
+        el('th', 'Testo vigente', h); el('th', 'Testo modificato', h); el('td', piatto(p[k]) || '—', r); el('td', piatto(n[k]) || '—', r);
+      });
+    } catch (e) { el('p', e.message, vista); }
+  }
+  var attesa;
+  testo.oninput = function () { clearTimeout(attesa); attesa = setTimeout(anteprima, 400); };
+  cerca.oninput = riempi;
+  scelta.onchange = function () {
+    var id = scelta.value;
+    if (!id || !lascia()) return;
+    chiama('?atto=' + encodeURIComponent(id)).then(function (r) {
+      atto = r.atto;
+      var oggi = new Date(), mesi = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+      testo.value = pulito = ['---', 'tipo: modifica', 'numero:', 'anno: ' + oggi.getFullYear(), 'data: ' + oggi.getDate() + ' ' + mesi[oggi.getMonth()] + ' ' + oggi.getFullYear(),
+        'oggetto:', 'effetto:', 'collegio:', '---', '', '## Motivazione', '', '', '## Dispositivo', '', '', '## Testo', '',
+        R.attoToMd(atto).replace(/^---[\s\S]*?\n---\n/, '').trim(), ''].join('\n');
+      dici('Tipo: modifica, annullamento o abrogazione. «## Testo» conta solo per la modifica.'); anteprima();
+    }).catch(errore);
+  };
+  pubblica.onclick = function () {
+    if (!atto) return dici('Scegli prima un atto.');
+    var d;
+    try { d = leggi(); } catch (e) { return dici(e.message); }
+    pubblica.disabled = true; dici('Controllo…');
+    chiama('?atto=' + encodeURIComponent(atto.id)).then(function (r) {
+      if (JSON.stringify(r.atto) !== JSON.stringify(atto)) throw new Error('L’atto è cambiato dopo l’apertura. Copia il tuo testo e riaprilo.');
+      if (!confirm('Pubblicare la sentenza ' + d.numero + '/' + d.anno + ' (' + d.tipo + ') su «' + atto.titolo + '»? Non si può annullare da qui.')) return dici('Pubblicazione annullata.');
+      d.azione = 'pubblica'; d.attoId = atto.id;
+      return chiama('', d).then(function () { atto = null; testo.value = pulito = ''; anteprima(); dici('Sentenza pubblicata.'); return carica(); });
+    }).catch(errore).then(function () { pubblica.disabled = false; });
+  };
+  esci.onclick = function () {
+    if (!lascia()) return;
+    atto = null; atti = []; testo.value = pulito = ''; editor.hidden = true; anteprima(); dici(''); entra();
+  };
+  function carica() {
+    editor.hidden = false; accesso.textContent = '';
+    return chiama('?atti=1').then(function (r) { atti = r.atti; riempi(); }).catch(errore);
+  }
+  function entra() {
+    token = null; sessionStorage.removeItem('red_token_cc'); accesso.textContent = '';
+    el('div', '', accesso).id = 'red-login';
+    var monta = function () {
+      window.EstjiLogin.mount('#red-login', { clientId: 'corte', scopes: ['profile.basic', 'corte.edit'], onLogin: function (res) {
+        chiama('', { azione: 'login-estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_cc', token); dici(''); return carica(); }).catch(errore);
+      } });
+    };
+    if (window.EstjiLogin) return monta();
+    var sc = el('script', '', document.head); sc.src = '/estji-login.js'; sc.onload = monta; sc.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+  }
+  if (token) carica(); else entra();
+};
+
+const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
+  '((function(b){return b&&b.dataset&&b.dataset.organo==="CORTE"})(document.getElementById("ews-redazione"))?' + creaRedazioneCorte + ':' + creaRedazione + ')();\n';
 
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
