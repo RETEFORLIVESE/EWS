@@ -1082,8 +1082,20 @@ const creaRedazione = function () {
   if (!box) return;
   var R = window.RedMD, token = sessionStorage.getItem('red_token'), lista = [], cur = null, pulito = '';
   var el = function (tag, testo, padre) { var e = document.createElement(tag); if (testo) e.textContent = testo; if (padre) padre.appendChild(e); return e; };
-  var stile = el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione pre{white-space:pre-wrap}#ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
+  var stile = el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione pre{white-space:pre-wrap}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{text-align:center}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}#ews-redazione .su{background:#e1f4e1;color:#141}#ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg';
+  // ---- organo che scrive (scelto nel blocco del Builder)
+  var cfg = box.dataset || {}, org = String(cfg.organo || '').trim().toUpperCase();
+  var mio = function (a) { var l = String((a && a.luogo) || '').toUpperCase(); return !org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0); };
+  var vietato = function () { return new Error('Questa redazione può lavorare solo sugli atti di ' + org + ' (campo «luogo»).'); };
+  function modello() {
+    var a = R.mdToAtto(R.modelloAtto(), null), suoi = lista.filter(function (x) { return org && String(x.luogo).toUpperCase() === org; }), u = suoi[suoi.length - 1] || {}, oggi = new Date();
+    var mesi = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+    a.luogo = org; a.categoria = cfg.categoria || ''; a.promulgatoDa = cfg.promulga || u.promulgatoDa || ''; a.immagine = cfg.stemma || u.immagine || '';
+    a.dataEmanazione = oggi.getDate() + ' ' + mesi[oggi.getMonth()] + ' ' + oggi.getFullYear();
+    return R.attoToMd(a);
+  }
+  if (org) el('h3', 'Redazione di ' + (cfg.nome || org), editor);
   var tipo = el('select', '', editor); [['atto', 'Atti'], ['dossier', 'Dossier']].forEach(function (x) { el('option', x[1], tipo).value = x[0]; });
   var cerca = el('input', '', editor); cerca.placeholder = 'Cerca…';
   var scelta = el('select', '', editor);
@@ -1102,9 +1114,9 @@ const creaRedazione = function () {
     });
   }
   function voci() {
-    if (tipo.value === 'atto') return lista.map(function (a) { return { nome: a.titolo || a.id, atto: a }; });
+    if (tipo.value === 'atto') return lista.filter(mio).map(function (a) { return { nome: a.titolo || a.id, atto: a }; });
     var out = [];
-    lista.forEach(function (a) { R.elencoDossier(a).forEach(function (o) { out.push({ nome: (o.dossier.titolo || o.dossier.id || 'dossier') + ' (' + a.id + ')', atto: a, loc: o }); }); });
+    lista.filter(mio).forEach(function (a) { R.elencoDossier(a).forEach(function (o) { out.push({ nome: (o.dossier.titolo || o.dossier.id || 'dossier') + ' (' + a.id + ')', atto: a, loc: o }); }); });
     return out;
   }
   function riempi() {
@@ -1124,9 +1136,9 @@ const creaRedazione = function () {
   };
   nuovo.onclick = function () {
     if (!lascia()) return;
-    if (tipo.value === 'atto') return apri({ tipo: 'atto' }, R.modelloAtto());
+    if (tipo.value === 'atto') return apri({ tipo: 'atto' }, modello());
     var id = prompt('ID dell’atto a cui aggiungere il dossier:');
-    var a = lista.filter(function (x) { return x.id === id; })[0];
+    var a = lista.filter(function (x) { return x.id === id && mio(x); })[0];
     if (!a) return id !== null && dici('Atto non trovato.');
     apri({ tipo: 'dossier', id: a.id }, R.modelloDossier(a));
   };
@@ -1161,10 +1173,14 @@ const creaRedazione = function () {
           el('p', c.testo, vista);
           if (c.sottocommi.length) { var ul = el('ul', '', vista); c.sottocommi.forEach(function (t) { el('li', t, ul); }); }
         });
+        if (cur.tipo !== 'dossier') return;
+        var tab = el('table', '', vista), tr = el('tr', '', tab);
+        el('th', x.etichettaPrima || 'Testo vigente', tr); el('th', x.etichettaDopo || 'Testo modificato', tr);
         (a.righe || []).forEach(function (r) {
-          var p = el('p', r.etichetta ? r.etichetta + ' ' : '', vista); p.style.marginLeft = (r.livello * 1.5) + 'em';
-          if (r.prima === r.dopo) el('span', r.prima, p);
-          else { el('del', r.prima, p); el('span', ' ', p); el('ins', r.dopo, p); }
+          var tr = el('tr', '', tab), et = r.etichetta ? r.etichetta + ' ' : '', rientro = (0.5 + r.livello * 1.2) + 'em';
+          var cella = function (v, cls) { var td = el('td', v ? et + v : '—', tr); td.className = cls; td.style.paddingLeft = rientro; return td; };
+          if (r.prima === r.dopo) cella(r.prima, '').colSpan = 2;
+          else { cella(r.prima, r.prima ? 'via' : ''); cella(r.dopo, r.dopo ? 'su' : ''); }
         });
       });
     } catch (e) { el('p', e.message, vista); }
@@ -1176,9 +1192,12 @@ const creaRedazione = function () {
     var atto = fresca.filter(function (a) { return a.id === c.id; })[0], esito, finale, dopo;
     var conflitto = new Error('Conflitto: l’elemento è stato cambiato da altri dopo l’apertura. Copia il tuo testo e riaprilo.');
     if (c.id && !atto) throw conflitto;
+    if (c.id && !mio(atto)) throw vietato();
     if (c.tipo === 'atto') {
       if (c.id && JSON.stringify(atto) !== c.foto) throw conflitto;
       finale = R.mdToAtto(sorgente, c.id ? atto : null);
+      if (!finale.luogo && org) finale.luogo = org;
+      if (!mio(finale)) throw vietato();
       if (!finale.id) finale.id = R.idDaTitolo(finale.titolo, fresca.map(function (a) { return a.id; }));
       esito = R.valida(finale, { idOriginale: c.id, lista: fresca });
       dopo = { tipo: 'atto', id: finale.id, foto: JSON.stringify(finale) };
@@ -1216,7 +1235,7 @@ const creaRedazione = function () {
   function carica() {
     editor.hidden = false; accesso.textContent = '';
     if (lista.length) return;
-    chiama().then(function (r) { lista = r.atti; riempi(); }).catch(function (e) { dici(e.message); });
+    chiama().then(function (r) { lista = r.atti; riempi(); if (!testo.value) apri({ tipo: 'atto' }, modello()); }).catch(function (e) { dici(e.message); });
   }
   function entra() {
     token = null; sessionStorage.removeItem('red_token');
