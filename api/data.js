@@ -1076,13 +1076,13 @@ const creaRedMD = function () {
     idDaTitolo: idDaTitolo, nuovoIdDossier: nuovoIdDossier, modelloAtto: modelloAtto, modelloDossier: modelloDossier };
 };
 
-const creaRedazione = function () {
+const creaRedazione = function (box) {
   'use strict';
-  var box = document.getElementById('ews-redazione');
+  
   if (!box) return;
   var R = window.RedMD, token = sessionStorage.getItem('red_token'), lista = [], cur = null, pulito = '';
   var el = function (tag, testo, padre) { var e = document.createElement(tag); if (testo) e.textContent = testo; if (padre) padre.appendChild(e); return e; };
-  var stile = el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione pre{white-space:pre-wrap}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{text-align:center}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}#ews-redazione .su{background:#e1f4e1;color:#141}#ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
+  var stile = el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione pre{white-space:pre-wrap}[data-rl]{max-width:340px;margin:24px auto;text-align:center}[data-rl]>div{margin-left:auto;margin-right:auto}.ews-redazione .msg{text-align:center}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}.ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}.ews-redazione .su{background:#e1f4e1;color:#141}.ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg';
   // ---- organo che scrive (scelto nel blocco del Builder)
   var cfg = box.dataset || {}, org = String(cfg.organo || '').trim().toUpperCase();
@@ -1247,9 +1247,9 @@ const creaRedazione = function () {
   function entra() {
     token = null; sessionStorage.removeItem('red_token');
     accesso.textContent = '';
-    var qr = el('div', '', accesso); qr.id = 'red-login';
+    var qr = el('div', '', accesso); qr.id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
-      window.EstjiLogin.mount('#red-login', { clientId: 'normaktiv', scopes: ['profile.basic', 'normaktiv.edit'], onLogin: function (res) {
+      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'normaktiv', scopes: ['profile.basic', 'normaktiv.edit'], onLogin: function (res) {
         chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
           token = r.token; sessionStorage.setItem('red_token', token); dici(''); carica();
         }).catch(function (e) { dici(e.message); });
@@ -1262,12 +1262,12 @@ const creaRedazione = function () {
   if (token) carica(); else entra();
 };
 
-const creaRedazioneCorte = function () {
+const creaRedazioneCorte = function (box) {
   'use strict';
-  var box = document.getElementById('ews-redazione');
+  
   var R = window.RedMD, token = sessionStorage.getItem('red_token_cc'), atti = [], atto = null, pulito = '';
   var el = function (tag, t, p) { var e = document.createElement(tag); if (t) e.textContent = t; if (p) p.appendChild(e); return e; };
-  el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}[data-rl]{max-width:340px;margin:24px auto;text-align:center}[data-rl]>div{margin-left:auto;margin-right:auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
   el('h3', 'Redazione della Corte Costituzionale', editor);
   var cerca = el('input', '', editor); cerca.placeholder = 'Cerca atto…';
@@ -1361,9 +1361,9 @@ const creaRedazioneCorte = function () {
   }
   function entra() {
     token = null; sessionStorage.removeItem('red_token_cc'); accesso.textContent = '';
-    el('div', '', accesso).id = 'red-login';
+    el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
-      window.EstjiLogin.mount('#red-login', { clientId: 'corte', scopes: ['profile.basic', 'corte.edit'], onLogin: function (res) {
+      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'corte', scopes: ['profile.basic', 'corte.edit'], onLogin: function (res) {
         chiama('', { azione: 'login-estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_cc', token); dici(''); return carica(); }).catch(errore);
       } });
     };
@@ -1373,9 +1373,9 @@ const creaRedazioneCorte = function () {
   if (token) carica(); else entra();
 };
 
-const creaRedazioneCTSU = function () {
+const creaRedazioneCTSU = function (box) {
   'use strict';
-  var box = document.getElementById('ews-redazione'), R = window.RedMD, cfg = box.dataset, CCP = cfg.ist === 'CCP';
+  var R = window.RedMD, cfg = box.dataset, CCP = cfg.ist === 'CCP';
   var token = sessionStorage.getItem('red_token_ctsu'), lista = [], cur = null, pulito = '';
   var COMUNI = ['id', 'titolo', 'categoria', 'stato', 'organo_responsabile', 'luogo'];
   var CAMPI = COMUNI.concat(CCP ? ['ambito', 'periodo_validita', 'data_approvazione', 'risorse_totali'] : ['responsabile', 'data_inizio', 'data_fine_prevista', 'data_completamento', 'budget_previsto', 'costo_effettivo'], ['sommario', 'copertina']);
@@ -1426,7 +1426,7 @@ const creaRedazioneCTSU = function () {
   }
   if (!box.appendChild) return;
   var el = function (tag, t, pa) { var e = document.createElement(tag); if (t) e.textContent = t; if (pa) pa.appendChild(e); return e; };
-  el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}[data-rl]{max-width:340px;margin:24px auto;text-align:center}[data-rl]>div{margin-left:auto;margin-right:auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
   el('h3', (CCP ? 'Redazione CCP – piani economici' : 'Redazione CTSU – progetti') + (org ? ' (' + (cfg.nome || org) + ')' : ''), editor);
   var scelta = el('select', '', editor), nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor), esci = el('button', 'Esci', editor);
@@ -1501,9 +1501,9 @@ const creaRedazioneCTSU = function () {
   }
   function entra() {
     token = null; sessionStorage.removeItem('red_token_ctsu'); accesso.textContent = '';
-    el('div', '', accesso).id = 'red-login';
+    el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
-      window.EstjiLogin.mount('#red-login', { clientId: 'ctsu', scopes: ['profile.basic', 'ctsu.edit'], onLogin: function (res) {
+      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'ctsu', scopes: ['profile.basic', 'ctsu.edit'], onLogin: function (res) {
         chiama({ azione: 'estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_ctsu', token); dici(''); carica(); }).catch(errore);
       } });
     };
@@ -1514,8 +1514,10 @@ const creaRedazioneCTSU = function () {
 };
 
 const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
-  '(function(b){if(b&&b.appendChild)b.textContent=""})(document.getElementById("ews-redazione"));' +
-  '((function(i){return i==="CORTE"?' + creaRedazioneCorte + ':i==="CTSU"||i==="CCP"?' + creaRedazioneCTSU + ':' + creaRedazione + '})(((document.getElementById("ews-redazione")||{}).dataset||{}).ist))();\n';
+  '(function(){var C={CORTE:' + creaRedazioneCorte + ',CTSU:' + creaRedazioneCTSU + ',CCP:' + creaRedazioneCTSU + ',LEGGE:' + creaRedazione + '};' +
+  'var L=document.querySelectorAll("[id=\\"ews-redazione\\"],.ews-redazione");' +
+  'for(var k=0;k<L.length;k++){var b=L[k];if(b.getAttribute("data-on"))continue;b.setAttribute("data-on","1");b.removeAttribute("id");b.className=(b.className?b.className+" ":"")+"ews-redazione";b.textContent="";' +
+  'try{(C[(b.dataset||{}).ist]||C.LEGGE)(b)}catch(e){b.textContent="Errore redazione: "+e.message}}})();\n';
 
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
