@@ -1100,6 +1100,7 @@ const creaRedazione = function () {
   var cerca = el('input', '', editor); cerca.placeholder = 'Cerca…';
   var scelta = el('select', '', editor);
   var nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor);
+  var esci = el('button', 'Esci', editor);
   var testo = el('textarea', '', editor); testo.spellcheck = true;
   editor.hidden = true;
   var dici = function (t) { msg.textContent = t || ''; };
@@ -1219,7 +1220,7 @@ const creaRedazione = function () {
   pubblica.onclick = function () {
     if (!cur) return dici('Apri o crea prima un elemento.');
     var c = cur, sorgente = testo.value;
-    pubblica.disabled = nuovo.disabled = scelta.disabled = true; dici('Controllo…');
+    pubblica.disabled = nuovo.disabled = scelta.disabled = esci.disabled = true; dici('Controllo…');
     chiama().then(function (r) {
       var p = prepara(c, sorgente, r.atti);
       if (p.esito.errori.length) throw new Error(p.esito.errori.join('\n'));
@@ -1229,7 +1230,13 @@ const creaRedazione = function () {
       });
     }).catch(function (e) {
       if (e.stato === 401) { entra(); dici(e.message + ' Il testo resta qui sotto.'); } else dici(e.message);
-    }).then(function () { pubblica.disabled = nuovo.disabled = scelta.disabled = false; });
+    }).then(function () { pubblica.disabled = nuovo.disabled = scelta.disabled = esci.disabled = false; });
+  };
+
+  esci.onclick = function () {
+    if (!lascia()) return;
+    cur = null; lista = []; testo.value = pulito = ''; cerca.value = ''; scelta.textContent = '';
+    editor.hidden = true; anteprima(); dici(''); entra();
   };
 
   function carica() {
