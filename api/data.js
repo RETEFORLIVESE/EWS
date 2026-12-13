@@ -1373,8 +1373,148 @@ const creaRedazioneCorte = function () {
   if (token) carica(); else entra();
 };
 
+const creaRedazioneCTSU = function () {
+  'use strict';
+  var box = document.getElementById('ews-redazione'), R = window.RedMD, cfg = box.dataset, CCP = cfg.ist === 'CCP';
+  var token = sessionStorage.getItem('red_token_ctsu'), lista = [], cur = null, pulito = '';
+  var COMUNI = ['id', 'titolo', 'categoria', 'stato', 'organo_responsabile', 'luogo'];
+  var CAMPI = COMUNI.concat(CCP ? ['ambito', 'periodo_validita', 'data_approvazione', 'risorse_totali'] : ['responsabile', 'data_inizio', 'data_fine_prevista', 'data_completamento', 'budget_previsto', 'costo_effettivo'], ['sommario', 'copertina']);
+  var eCCP = function (p) { return p.tipo_documento === 'piano_economico' || /piano economico/i.test(p.categoria || ''); };
+  var org = String(cfg.organo || '').toUpperCase();
+  var mio = function (p) { var l = String(p.luogo || '').toUpperCase(); return eCCP(p) === CCP && (!org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0)); };
+  var giu = function (t) { return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n'); };
+  var su = function (t) { return t.replace(/\\(\\|n)/g, function (m, c) { return c === 'n' ? '\n' : '\\'; }); };
+
+  function inTesto(p) {
+    var out = ['---'].concat(CAMPI.map(function (k) { return k + ': ' + giu(p[k]); }), ['---', '']);
+    (p.sezioni || []).forEach(function (s) {
+      if (s.tipo === 'titolo') return out.push('## ' + (s.numero ? s.numero + ' | ' : '') + giu(s.titolo), '');
+      out.push('### ' + giu(s.titolo));
+      if (s.testo) out.push('> ' + giu(s.testo));
+      (s.commi || []).forEach(function (c) {
+        out.push('', giu(c.testo) || '(vuoto)');
+        (c.sottocommi || []).forEach(function (x) { out.push('- ' + giu(x.testo)); });
+      });
+      out.push('');
+    });
+    return out.join('\n');
+  }
+  function daTesto(md, base) {
+    var m = md.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    if (!m) throw new Error('Manca la scheda tra le due righe ---.');
+    var p = base ? JSON.parse(JSON.stringify(base)) : {}, sez = [], s = null, c = null;
+    m[1].split('\n').forEach(function (r) {
+      var i = r.indexOf(':'), k = r.slice(0, i).trim(), v = su(r.slice(i + 1).replace(/^ /, ''));
+      if (CAMPI.indexOf(k) >= 0 && (v !== '' || k in p) && !(base && v === String(base[k] == null ? '' : base[k]))) p[k] = v;
+    });
+    m[2].split('\n').forEach(function (r) {
+      var x;
+      if ((x = r.match(/^## (?:(.*?) \| )?(.*)$/))) { sez.push({ tipo: 'titolo', numero: x[1] || '', titolo: su(x[2]) }); s = null; }
+      else if ((x = r.match(/^### (.*)$/))) { s = { tipo: 'sezione', titolo: su(x[1]), testo: '', commi: [] }; sez.push(s); c = null; }
+      else if (!r.trim()) return;
+      else if (!s) throw new Error('Testo fuori da una sezione «### Nome»: ' + r.slice(0, 40));
+      else if ((x = r.match(/^> (.*)$/)) && !c) s.testo = su(x[1]);
+      else if ((x = r.match(/^- (.*)$/)) && c) c.sottocommi.push({ testo: su(x[1]) });
+      else { c = { testo: r === '(vuoto)' ? '' : su(r), sottocommi: [] }; s.commi.push(c); }
+    });
+    // le sezioni rimaste uguali conservano la loro forma originale
+    var forma = function (z) { return JSON.stringify([z.tipo === 'titolo', z.numero || '', z.titolo || '', z.testo || '', (z.commi || []).map(function (k) { return [k.testo || '', (k.sottocommi || []).map(function (y) { return y.testo || ''; })]; })]); };
+    var vecchie = (base && base.sezioni) || [];
+    p.sezioni = sez.map(function (z, i) { return vecchie[i] && forma(vecchie[i]) === forma(z) ? vecchie[i] : z; });
+    if (CCP && !base) p.tipo_documento = 'piano_economico';
+    return p;
+  }
+  if (!box.appendChild) return;
+  var el = function (tag, t, pa) { var e = document.createElement(tag); if (t) e.textContent = t; if (pa) pa.appendChild(e); return e; };
+  el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}#ews-redazione th,#ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}#red-login{max-width:340px;margin:24px auto;text-align:center}#red-login>div{margin-left:auto;margin-right:auto}#ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
+  el('h3', (CCP ? 'Redazione CCP – piani economici' : 'Redazione CTSU – progetti') + (org ? ' (' + (cfg.nome || org) + ')' : ''), editor);
+  var scelta = el('select', '', editor), nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor), esci = el('button', 'Esci', editor);
+  var area = el('div', '', editor); area.className = 'area';
+  var testo = el('textarea', '', area), vista = el('div', '', area); vista.className = 'vista';
+  el('p', 'Sintassi: ## titolo di parte, ### sezione, > introduzione, un paragrafo per comma, - sottocomma.', editor);
+  var dici = function (t) { msg.textContent = t || ''; };
+  var lascia = function () { return testo.value === pulito || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
+  addEventListener('beforeunload', function (e) { if (testo.value !== pulito) { e.preventDefault(); e.returnValue = ''; } });
+  function chiama(corpo) {
+    var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store' };
+    return fetch('/api/ctsu', opz).then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.error || d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; }); });
+  }
+  function errore(e) { if (e.stato === 401) entra(); dici(e.message); }
+  function anteprima() {
+    vista.textContent = '';
+    if (!cur) return;
+    try {
+      var p = daTesto(testo.value, null);
+      el('h2', p.titolo || '(senza titolo)', vista); el('p', p.sommario, vista);
+      var t = el('table', '', vista);
+      CAMPI.slice(2, -2).forEach(function (k) { if (p[k]) { var r = el('tr', '', t); el('th', k.replace(/_/g, ' '), r); el('td', p[k], r); } });
+      p.sezioni.forEach(function (s) {
+        el(s.tipo === 'titolo' ? 'h3' : 'h4', s.titolo, vista);
+        if (s.testo) el('p', s.testo, vista);
+        (s.commi || []).forEach(function (c) { el('p', c.testo, vista); if (c.sottocommi.length) { var u = el('ul', '', vista); c.sottocommi.forEach(function (x) { el('li', x.testo, u); }); } });
+      });
+    } catch (e) { el('p', e.message, vista); }
+  }
+  function apri(c, md) { cur = c; testo.value = pulito = md; dici(''); anteprima(); }
+  function modello() {
+    var oggi = String(new Date().getFullYear());
+    apri({}, inTesto({ categoria: CCP ? 'Piano economico statale' : (cfg.categoria || ''), stato: CCP ? 'In elaborazione' : 'In progettazione', organo_responsabile: cfg.promulga || (CCP ? '' : 'CTSU'), luogo: org, periodo_validita: CCP ? 'Annuale ' + oggi : '',
+      sezioni: [{ tipo: 'sezione', titolo: CCP ? 'Obiettivi del piano' : 'Descrizione', commi: [{ testo: 'Scrivi qui il primo comma.', sottocommi: [] }] }] }));
+  }
+  function riempi() { scelta.textContent = ''; el('option', 'Scegli da modificare…', scelta).value = ''; lista.filter(mio).forEach(function (p) { el('option', p.titolo || p.id, scelta).value = p.id; }); }
+  var attesa;
+  testo.oninput = function () { clearTimeout(attesa); attesa = setTimeout(anteprima, 400); };
+  scelta.onchange = function () {
+    var p = lista.filter(function (x) { return x.id === scelta.value && mio(x); })[0];
+    if (p && lascia()) apri({ id: p.id, base: p, foto: JSON.stringify(p) }, inTesto(p));
+  };
+  nuovo.onclick = function () { if (lascia()) modello(); };
+  pubblica.onclick = function () {
+    var p, md = testo.value;
+    try {
+      p = daTesto(md, cur.base);
+      if (cur.id) p.id = cur.id; else if (!p.id) p.id = R.idDaTitolo(p.titolo || '', lista.map(function (x) { return x.id; }));
+      if (!p.titolo || !p.categoria || !p.organo_responsabile) throw new Error('Titolo, categoria e organo_responsabile sono obbligatori.');
+      if (!mio(p)) throw new Error('Controlla «categoria» e «luogo»: l’elemento uscirebbe da questa redazione.');
+    } catch (e) { return dici(e.message); }
+    if (!confirm('Pubblicare subito sul database?')) return;
+    pubblica.disabled = true;
+    var c = cur;
+    // /api/ctsu riscrive tutto l'elenco: lo rilegge, controlla i conflitti e cambia solo questo elemento
+    chiama().then(function (r) {
+      var fresca = r.progetti || [], i = -1;
+      fresca.forEach(function (x, n) { if (c.id && x.id === c.id) i = n; });
+      if (c.id && (i < 0 || JSON.stringify(fresca[i]) !== c.foto)) throw new Error('Conflitto: cambiato da altri dopo l’apertura. Copia il testo e riaprilo.');
+      if (!c.id && fresca.some(function (x) { return x.id === p.id; })) throw new Error('Esiste già un elemento con questo id.');
+      if (i < 0) fresca.push(p); else fresca[i] = p;
+      return chiama({ azione: 'salva', progetti: fresca }).then(function () {
+        lista = fresca; cur = { id: p.id, base: p, foto: JSON.stringify(p) }; pulito = md; riempi(); dici('Pubblicato.');
+      });
+    }).catch(errore).then(function () { pubblica.disabled = false; });
+  };
+  esci.onclick = function () { if (!lascia()) return; cur = null; lista = []; testo.value = pulito = ''; editor.hidden = true; anteprima(); dici(''); entra(); };
+  function carica() {
+    editor.hidden = false; accesso.textContent = '';
+    if (lista.length) return;
+    chiama().then(function (r) { lista = r.progetti || []; riempi(); if (!testo.value) modello(); }).catch(errore);
+  }
+  function entra() {
+    token = null; sessionStorage.removeItem('red_token_ctsu'); accesso.textContent = '';
+    el('div', '', accesso).id = 'red-login';
+    var monta = function () {
+      window.EstjiLogin.mount('#red-login', { clientId: 'ctsu', scopes: ['profile.basic', 'ctsu.edit'], onLogin: function (res) {
+        chiama({ azione: 'estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_ctsu', token); dici(''); carica(); }).catch(errore);
+      } });
+    };
+    if (window.EstjiLogin) return monta();
+    var sc = el('script', '', document.head); sc.src = '/estji-login.js'; sc.onload = monta; sc.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+  }
+  if (token) carica(); else entra();
+};
+
 const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
-  '((function(b){return b&&b.dataset&&b.dataset.organo==="CORTE"})(document.getElementById("ews-redazione"))?' + creaRedazioneCorte + ':' + creaRedazione + ')();\n';
+  '((function(i){return i==="CORTE"?' + creaRedazioneCorte + ':i==="CTSU"||i==="CCP"?' + creaRedazioneCTSU + ':' + creaRedazione + '})(((document.getElementById("ews-redazione")||{}).dataset||{}).ist))();\n';
 
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
