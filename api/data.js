@@ -1514,6 +1514,7 @@ const creaRedazioneCTSU = function () {
 };
 
 const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
+  '(function(b){if(b&&b.appendChild)b.textContent=""})(document.getElementById("ews-redazione"));' +
   '((function(i){return i==="CORTE"?' + creaRedazioneCorte + ':i==="CTSU"||i==="CCP"?' + creaRedazioneCTSU + ':' + creaRedazione + '})(((document.getElementById("ews-redazione")||{}).dataset||{}).ist))();\n';
 
 module.exports = async (req, res) => {
