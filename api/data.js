@@ -640,10 +640,20 @@ function soloCampi(testo, campi) {
 const creaRedMD = function () {
   'use strict';
 
-  var FM_ATTO = ['id', 'categoria', 'numero', 'anno', 'titolo', 'dataEmanazione', 'promulgatoDa', 'stato', 'luogo', 'immagine', 'didascalia', 'sommario'];
+  var FM_ATTO = ['id', 'categoria', 'numero', 'anno', 'titolo', 'dataEmanazione', 'promulgatoDa', 'stato', 'luogo', 'immagine', 'didascalia', 'sommario', 'tag'];
   var FM_DOS = ['id', 'titolo', 'sottotitolo', 'ente', 'data', 'pubblicazione', 'etichettaPrima', 'etichettaDopo'];
   var SEZ_DOS = ['Presentazione', 'Iter', 'Testo', 'Sezioni', 'Fonti', 'Glossario'];
   var ITER_COL = [['fase', 'Fase'], ['organo', 'Organo'], ['riferimento', 'Riferimento'], ['data', 'Data'], ['esito', 'Esito'], ['colore', 'Colore']];
+
+  // Tag: "lavoro, #Ambiente  trasporti" (o una lista) -> ["#lavoro", "#ambiente", "#trasporti"]
+  function tagList(v) {
+    var L = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\s,;]+/), out = [];
+    L.forEach(function (t) {
+      var p = String(t == null ? '' : t).trim().replace(/^#+/, '').toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, '');
+      if (p && out.indexOf('#' + p) < 0) out.push('#' + p);
+    });
+    return out;
+  }
 
   function ErroreMd(msg) { this.name = 'ErroreMd'; this.message = msg; this.stack = (new Error(msg)).stack; }
   ErroreMd.prototype = Object.create(Error.prototype);
@@ -800,7 +810,10 @@ const creaRedMD = function () {
   /* ---------- ATTO ---------- */
   function attoToMd(atto) {
     var a = atto || {};
-    var out = schedaMd(FM_ATTO, a);
+    var a2 = {};
+    Object.keys(a).forEach(function (k) { a2[k] = a[k]; });
+    a2.tag = tagList(a.tag).join(' ');   // nella scheda i tag stanno su una riga: «tag: #lavoro #ambiente»
+    var out = schedaMd(FM_ATTO, a2);
     out.push('');
     out.push.apply(out, articoliMd(a.articoli));
     return out.join('\n').replace(/\n+$/, '') + '\n';
@@ -808,7 +821,9 @@ const creaRedMD = function () {
   function mdToAtto(md, orig) {
     var L = righeDi(md), sc = leggiScheda(L, FM_ATTO);
     var res = orig ? clone(orig) : {};
-    fondiScheda(res, orig, FM_ATTO, sc.fm);
+    fondiScheda(res, orig, FM_ATTO.filter(function (k) { return k !== 'tag'; }), sc.fm);
+    var nt = tagList(sc.fm.tag), ot = tagList(orig && orig.tag);
+    if (nt.join(' ') !== ot.join(' ')) { if (nt.length) res.tag = nt; else delete res.tag; }   // invariati: restano com'erano
     res.articoli = leggiArticoliAtto(L, sc.resto, orig && orig.articoli);
     return res;
   }
@@ -1063,7 +1078,7 @@ const creaRedMD = function () {
 
   /* ---------- modelli per i nuovi elementi ---------- */
   function modelloAtto() {
-    return attoToMd({ id: '', categoria: '', numero: '', anno: String(new Date().getFullYear()), titolo: '', dataEmanazione: '', promulgatoDa: '', stato: 'vigente', luogo: '', immagine: '', didascalia: '', sommario: '',
+    return attoToMd({ id: '', categoria: '', numero: '', anno: String(new Date().getFullYear()), titolo: '', dataEmanazione: '', promulgatoDa: '', stato: 'vigente', luogo: '', immagine: '', didascalia: '', sommario: '', tag: '',
       articoli: [{ tipo: 'titolo', testo: 'TITOLO I - DISPOSIZIONI GENERALI' }, { numero: '1', rubrica: 'Oggetto', commi: [{ testo: 'Scrivi qui il primo comma.', sottocommi: [] }] }] });
   }
   function modelloDossier(atto) {
