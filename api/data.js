@@ -634,8 +634,618 @@ function soloCampi(testo, campi) {
   } catch (_) { return testo; }      // se qualcosa non torna, si restituisce il file intero come prima
 }
 
+// ---------------------------------------------------------------- REDAZIONE (#redazione del Site Builder)
+// /api/data?lib=redazione serve al browser il convertitore Markdown <-> JSON (ex redazione-md.js) e l'editor.
+// Le due funzioni vengono inviate come testo: non devono usare nulla definito fuori dal loro corpo.
+const creaRedMD = function () {
+  'use strict';
+
+  var FM_ATTO = ['id', 'categoria', 'numero', 'anno', 'titolo', 'dataEmanazione', 'promulgatoDa', 'stato', 'luogo', 'immagine', 'didascalia', 'sommario'];
+  var FM_DOS = ['id', 'titolo', 'sottotitolo', 'ente', 'data', 'pubblicazione', 'etichettaPrima', 'etichettaDopo'];
+  var SEZ_DOS = ['Presentazione', 'Iter', 'Testo', 'Sezioni', 'Fonti', 'Glossario'];
+  var ITER_COL = [['fase', 'Fase'], ['organo', 'Organo'], ['riferimento', 'Riferimento'], ['data', 'Data'], ['esito', 'Esito'], ['colore', 'Colore']];
+
+  function ErroreMd(msg) { this.name = 'ErroreMd'; this.message = msg; this.stack = (new Error(msg)).stack; }
+  ErroreMd.prototype = Object.create(Error.prototype);
+  ErroreMd.prototype.constructor = ErroreMd;
+  var err = function (n, m) { return new ErroreMd(n ? 'Riga ' + n + ': ' + m : m); };
+
+  var S = function (v) { return v == null ? '' : String(v); };
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var isObj = function (o) { return o && typeof o === 'object' && !Array.isArray(o); };
+  var righeDi = function (md) { return S(md).replace(/\r\n?/g, '\n').split('\n'); };
+  var nonVuota = function (l) { return l.trim() !== ''; };
+
+  /* ---------- escape per testi su una sola riga (titoli, celle, righe dei dossier) ---------- */
+  var MAPPA = { '\\': '\\', n: '\n', r: '\r', t: '\t', s: ' ', '>': '>', '[': '[', ']': ']', '#': '#', '|': '|', '-': '-' };
+  var unesc = function (t) { return S(t).replace(/\\([\\nrts>\[\]#|-])/g, function (m, c) { return MAPPA[c]; }); };
+  var esc = function (t) { return S(t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t'); };
+  var escNum = function (t) { return esc(t).replace(/(?<= )-(?= )/g, '\\-'); };   // nel numero un " - " romperebbe la divisione col titolo
+  var escEt = function (t) { return esc(t).replace(/\]/g, '\\]'); };
+  var escRiga = function (t, lead) {
+    var x = esc(t).replace(/>>>/g, '\\>>>');
+    if (lead) x = x.replace(/^[\[#]/, '\\$&').replace(/^ +/, function (m) { return '\\s'.repeat(m.length); });
+    return x;
+  };
+
+  /* ---------- scheda iniziale (front matter) ---------- */
+  function valFm(v) { v = S(v); return (v !== v.trim() || /[\n\r]/.test(v) || v.charAt(0) === '"') ? JSON.stringify(v) : v; }
+  function schedaMd(chiavi, obj, extra) {
+    var out = ['---'];
+    (extra || []).forEach(function (kv) { out.push(kv[0] + ':' + (kv[1] === '' ? '' : ' ' + valFm(kv[1]))); });
+    chiavi.forEach(function (k) { var v = valFm(obj[k]); out.push(k + ':' + (v === '' ? '' : ' ' + v)); });
+    out.push('---');
+    return out;
+  }
+  function leggiScheda(L, chiavi, ammessiExtra) {
+    var i = 0;
+    while (i < L.length && !nonVuota(L[i])) i++;
+    if (i >= L.length || L[i].trim() !== '---') throw err(i + 1, 'il testo deve iniziare con la scheda tra due righe «---» (id, titolo, …).');
+    var fm = {}, j = i + 1, chiuso = false;
+    for (; j < L.length; j++) {
+      var l = L[j];
+      if (l.trim() === '---') { chiuso = true; break; }
+      if (!nonVuota(l)) continue;
+      var m = /^([A-Za-z][A-Za-z0-9_]*):(?: (.*))?$/.exec(l);
+      if (!m) throw err(j + 1, 'nella scheda ogni riga deve essere «campo: valore».');
+      var k = m[1], v = m[2] == null ? '' : m[2];
+      if (chiavi.indexOf(k) < 0 && (ammessiExtra || []).indexOf(k) < 0) throw err(j + 1, 'campo sconosciuto «' + k + '». Campi ammessi: ' + chiavi.join(', ') + '.');
+      if (v.charAt(0) === '"') { try { var p = JSON.parse(v); if (typeof p === 'string') v = p; } catch (e) { /* resta com'è */ } }
+      else v = v.trim();
+      fm[k] = v;
+    }
+    if (!chiuso) throw err(0, 'la scheda iniziale non è chiusa: manca la seconda riga «---».');
+    return { fm: fm, resto: j + 1 };
+  }
+  function fondiScheda(res, orig, chiavi, fm) {
+    chiavi.forEach(function (k) {
+      var nuovo = fm[k] == null ? '' : fm[k];
+      var ha = orig && Object.prototype.hasOwnProperty.call(orig, k);
+      if (ha) res[k] = (S(orig[k]) === nuovo) ? orig[k] : nuovo;
+      else if (nuovo !== '') res[k] = nuovo;
+      else if (!orig) res[k] = '';
+    });
+  }
+
+  /* ---------- ATTO: articoli e commi ---------- */
+  var escLine = function (l) { return (l.trim() === '' || /^[\\#]/.test(l) || /^-( |$)/.test(l)) ? '\\' + l : l; };
+  var escCont = function (l) { return (l.trim() === '' || l.charAt(0) === '\\') ? '\\' + l : l; };
+  var unescL = function (l) { return l.charAt(0) === '\\' ? l.slice(1) : l; };
+
+  function commaMd(c) {
+    var out = [];
+    S(c && c.testo).split('\n').forEach(function (l) { out.push(escLine(l)); });
+    ((c && c.sottocommi) || []).forEach(function (s) {
+      var ls = S(s).split('\n');
+      out.push('- ' + escCont(ls[0]));
+      ls.slice(1).forEach(function (l) { out.push('  ' + escCont(l)); });
+    });
+    return out;
+  }
+  function articoliMd(arts) {
+    var out = [];
+    (arts || []).forEach(function (a) {
+      if (a && a.tipo === 'titolo') { out.push('## ' + esc(a.testo), ''); return; }
+      out.push('### Art. ' + escNum(a.numero) + (S(a.rubrica) !== '' ? ' - ' + esc(a.rubrica) : ''));
+      (a.commi || []).forEach(function (c) { out.push.apply(out, commaMd(c)); out.push(''); });
+      if (!(a.commi || []).length) out.push('');
+    });
+    return out;
+  }
+  function leggiComma(blk) {
+    var i = 0, t = [];
+    while (i < blk.length && !/^-( |$)/.test(blk[i].l)) { t.push(unescL(blk[i].l)); i++; }
+    var sub = [];
+    for (; i < blk.length; i++) {
+      var l = blk[i].l;
+      if (/^-( |$)/.test(l)) sub.push([unescL(l.slice(2))]);
+      else if (l.indexOf('  ') === 0 && sub.length) sub[sub.length - 1].push(unescL(l.slice(2)));
+      else throw err(blk[i].n, 'dopo un elenco con «- » non può esserci altro testo nello stesso comma: lascia una riga vuota per iniziare un nuovo comma.');
+    }
+    return { testo: t.join('\n'), sottocommi: sub.map(function (x) { return x.join('\n'); }) };
+  }
+  function intestaArticolo(s, n, prefisso, qual) {
+    var m = /^Art\.(?: (.*))?$/.exec(s);
+    if (!m) throw err(n, 'atteso «' + prefisso + ' Art. numero - ' + qual + '».');
+    var r = m[1] == null ? '' : m[1], i = r.indexOf(' - ');
+    return i < 0 ? { numero: unesc(r), rif: '' } : { numero: unesc(r.slice(0, i)), rif: unesc(r.slice(i + 3)) };
+  }
+  function origArt(orig, i, tipoTitolo, numero) {
+    var o = orig && orig[i];
+    if (!isObj(o)) return {};
+    if (tipoTitolo) return o.tipo === 'titolo' ? clone(o) : {};
+    return (o.tipo !== 'titolo' && S(o.numero) === numero) ? clone(o) : {};
+  }
+  function leggiArticoliAtto(L, da, orig) {
+    var res = [], cur = null, corpo = [];
+    function chiudi() {
+      if (!cur) return;
+      var blocchi = [], b = [];
+      corpo.forEach(function (x) { if (nonVuota(x.l)) b.push(x); else if (b.length) { blocchi.push(b); b = []; } });
+      if (b.length) blocchi.push(b);
+      var oc = cur.base.commi || [];
+      cur.art.commi = blocchi.map(function (bl, k) {
+        var c = leggiComma(bl), base = isObj(oc[k]) ? clone(oc[k]) : {};
+        base.testo = c.testo; base.sottocommi = c.sottocommi;
+        return base;
+      });
+      res.push(cur.art); cur = null; corpo = [];
+    }
+    for (var i = da; i < L.length; i++) {
+      var l = L[i], n = i + 1, m;
+      if ((m = /^## ?(.*)$/.exec(l)) && l.indexOf('###') !== 0) {
+        chiudi();
+        var bt = origArt(orig, res.length, true);
+        bt.tipo = 'titolo'; bt.testo = unesc(m[1]);
+        res.push(bt);
+      } else if (/^###(?: |$)/.test(l)) {
+        chiudi();
+        var h = intestaArticolo(l.slice(4), n, '###', 'rubrica');
+        var base = origArt(orig, res.length, false, h.numero);
+        base.numero = h.numero; base.rubrica = h.rif;
+        var art = {};
+        // ordine delle chiavi: quello dell'originale, poi le nuove
+        Object.keys(base).forEach(function (k) { art[k] = base[k]; });
+        if (!('commi' in art)) art.commi = [];
+        cur = { art: art, base: base };
+      } else if (nonVuota(l)) {
+        if (!cur) throw err(n, 'testo fuori da un articolo: ogni articolo inizia con «### Art. numero - rubrica», ogni titolo con «## ».');
+        corpo.push({ l: l, n: n });
+      } else if (cur) corpo.push({ l: l, n: n });
+    }
+    chiudi();
+    return res;
+  }
+
+  /* ---------- ATTO ---------- */
+  function attoToMd(atto) {
+    var a = atto || {};
+    var out = schedaMd(FM_ATTO, a);
+    out.push('');
+    out.push.apply(out, articoliMd(a.articoli));
+    return out.join('\n').replace(/\n+$/, '') + '\n';
+  }
+  function mdToAtto(md, orig) {
+    var L = righeDi(md), sc = leggiScheda(L, FM_ATTO);
+    var res = orig ? clone(orig) : {};
+    fondiScheda(res, orig, FM_ATTO, sc.fm);
+    res.articoli = leggiArticoliAtto(L, sc.resto, orig && orig.articoli);
+    return res;
+  }
+
+  /* ---------- DOSSIER ---------- */
+  var escLib = function (l) { return /^[\\#]/.test(l) ? '\\' + l : l; };
+  function liberoMd(t) { t = S(t); return t === '' ? [] : t.split('\n').map(escLib); }
+  function leggiLibero(lines) {
+    var x = lines.map(function (o) { return o.l; });
+    if (x.length && !nonVuota(x[x.length - 1])) x.pop();
+    return x.map(unescL).join('\n');
+  }
+  function cellaMd(v) { return esc(v).replace(/\|/g, '\\|'); }
+  function dividiPipe(s) {
+    s = s.trim();
+    if (s.charAt(0) === '|') s = s.slice(1);
+    var fine = /(\\*)\|$/.exec(s);
+    if (fine && fine[1].length % 2 === 0) s = s.slice(0, -1);
+    var celle = [], cur = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === '\\' && i + 1 < s.length) { cur += c + s.charAt(i + 1); i++; }
+      else if (c === '|') { celle.push(cur); cur = ''; }
+      else cur += c;
+    }
+    celle.push(cur);
+    return celle.map(function (x) { return unesc(x.trim()); });
+  }
+  function rigaMd(r) {
+    var liv = Math.max(0, parseInt(r && r.livello, 10) || 0);
+    var et = S(r && r.etichetta), p = S(r && r.prima), d = S(r && r.dopo);
+    var pref = et !== '' ? '[' + escEt(et) + ']' : '', corpo;
+    if (p === d) corpo = p === '' ? '' : escRiga(p, true);
+    else corpo = (p === '' ? '' : escRiga(p, true) + ' ') + '>>>' + (d === '' ? '' : ' ' + escRiga(d, false));
+    var riga = pref ? pref + (corpo ? ' ' + corpo : '') : (corpo === '' ? '[]' : corpo);
+    return '  '.repeat(liv) + riga;
+  }
+  function leggiRiga(l, base) {
+    var m = /^( *)(.*)$/.exec(l), liv = Math.floor(m[1].length / 2), rest = m[2], et = '';
+    var ml = /^\[((?:\\.|[^\]\\])*)\] ?/.exec(rest);
+    if (ml) { et = unesc(ml[1]); rest = rest.slice(ml[0].length); }
+    var p, d, dm = /(^|\s)>>>(\s|$)/.exec(rest);
+    if (dm) { p = unesc(rest.slice(0, dm.index)); d = unesc(rest.slice(dm.index + dm[0].length)); }
+    else { p = d = unesc(rest); }
+    var o = isObj(base) ? clone(base) : {};
+    o.prima = p; o.dopo = d; o.etichetta = et; o.livello = liv;
+    return o;
+  }
+  function dossierToMd(d, atto) {
+    d = d || {};
+    var extra = atto && atto.id ? [['atto', atto.id]] : [];
+    var out = schedaMd(FM_DOS, d, extra);
+    out.push('');
+    out.push('## Presentazione'); out.push.apply(out, liberoMd(d.presentazione)); out.push('');
+    out.push('## Iter');
+    out.push('| ' + ITER_COL.map(function (c) { return c[1]; }).join(' | ') + ' |');
+    out.push('|' + ITER_COL.map(function () { return '---'; }).join('|') + '|');
+    (d.iter || []).forEach(function (x) { out.push('| ' + ITER_COL.map(function (c) { return cellaMd(x[c[0]]); }).join(' | ') + ' |'); });
+    out.push('');
+    out.push('## Testo');
+    (d.articoli || []).forEach(function (a) {
+      if (a && a.tipo === 'titolo') { out.push('### ' + esc(a.testo)); return; }
+      out.push('#### Art. ' + escNum(a.numero) + (S(a.riferimento) !== '' ? ' - ' + esc(a.riferimento) : ''));
+      (a.righe || []).forEach(function (r) { out.push(rigaMd(r)); });
+      out.push('');
+    });
+    out.push('');
+    out.push('## Sezioni');
+    (d.sezioni || []).forEach(function (s) { out.push('### ' + esc(s.titolo)); out.push.apply(out, liberoMd(s.testo)); out.push(''); });
+    out.push('');
+    out.push('## Fonti'); out.push.apply(out, liberoMd(d.fonti)); out.push('');
+    out.push('## Glossario');
+    (d.glossario || []).forEach(function (g) { out.push('- ' + esc(g.termine) + (S(g.definizione) !== '' ? ' :: ' + esc(g.definizione) : ' ::')); });
+    out.push('');
+    return out.join('\n').replace(/\n+$/, '') + '\n';
+  }
+
+  function leggiIter(lines, orig) {
+    var rows = lines.filter(function (o) { return nonVuota(o.l); });
+    rows.forEach(function (o) { if (o.l.trim().charAt(0) !== '|') throw err(o.n, 'in «## Iter» ogni riga deve essere una riga di tabella che inizia con «|».'); });
+    var isSep = function (o) { return /^\|?[\s:|-]+\|?$/.test(o.l.trim()) && o.l.indexOf('-') >= 0; };
+    if (rows.length && !isSep(rows[0])) rows.shift();
+    if (rows.length && isSep(rows[0])) rows.shift();
+    var res = [];
+    rows.forEach(function (o, i) {
+      var celle = dividiPipe(o.l);
+      if (celle.every(function (c) { return c === ''; })) return;
+      var x = isObj(orig && orig[res.length]) ? clone(orig[res.length]) : {};
+      ITER_COL.forEach(function (c, k) { x[c[0]] = celle[k] == null ? '' : celle[k]; });
+      res.push(x);
+    });
+    return res;
+  }
+  function leggiTesto(lines, orig) {
+    var res = [], cur = null, m;
+    lines.forEach(function (o) {
+      var l = o.l;
+      if (/^### ?/.test(l) && l.indexOf('####') !== 0) {
+        var oo = orig && orig[res.length];
+        var b = (isObj(oo) && oo.tipo === 'titolo') ? clone(oo) : {};
+        b.tipo = 'titolo'; b.testo = unesc(l.replace(/^### ?/, ''));
+        res.push(b); cur = null;
+      } else if (/^####(?: |$)/.test(l)) {
+        var h = intestaArticolo(l.slice(5), o.n, '####', 'riferimento');
+        var oa = orig && orig[res.length];
+        var ba = (isObj(oa) && oa.tipo !== 'titolo' && S(oa.numero) === h.numero) ? clone(oa) : {};
+        if (!('tipo' in ba)) ba.tipo = 'articolo';
+        ba.numero = h.numero; ba.riferimento = h.rif;
+        var righeOrig = Array.isArray(ba.righe) ? ba.righe : [];
+        ba.righe = []; cur = { art: ba, orig: righeOrig };
+        res.push(ba);
+      } else if (nonVuota(l)) {
+        if (!cur) throw err(o.n, 'riga di testo fuori da un articolo: ogni articolo inizia con «#### Art. numero - riferimento».');
+        cur.art.righe.push(leggiRiga(l, cur.orig[cur.art.righe.length]));
+      }
+    });
+    return res;
+  }
+  function leggiSezioni(lines, orig) {
+    var x = lines.slice();
+    if (x.length && !nonVuota(x[x.length - 1].l)) x.pop();
+    var res = [], cur = null;
+    function chiudi() {
+      if (!cur) return;
+      var t = cur.t.slice();
+      if (t.length && !nonVuota(t[t.length - 1].l)) t.pop();
+      var b = isObj(orig && orig[res.length]) ? clone(orig[res.length]) : {};
+      b.titolo = cur.titolo; b.testo = t.map(function (o) { return unescL(o.l); }).join('\n');
+      res.push(b); cur = null;
+    }
+    x.forEach(function (o) {
+      if (/^###(?: |$)/.test(o.l)) { chiudi(); cur = { titolo: unesc(o.l.slice(4)), t: [] }; }
+      else if (cur) cur.t.push(o);
+      else if (nonVuota(o.l)) throw err(o.n, 'in «## Sezioni» ogni sezione inizia con «### Titolo».');
+    });
+    chiudi();
+    return res;
+  }
+  function leggiGlossario(lines, orig) {
+    var res = [];
+    lines.forEach(function (o) {
+      if (!nonVuota(o.l)) return;
+      if (o.l.indexOf('- ') !== 0) throw err(o.n, 'in «## Glossario» ogni voce è «- termine :: definizione».');
+      var s = o.l.slice(2), i = s.indexOf(' ::'), term, def;
+      if (i < 0) { term = s; def = ''; }
+      else { term = s.slice(0, i); def = s.slice(i + 3); if (def.charAt(0) === ' ') def = def.slice(1); }
+      var g = isObj(orig && orig[res.length]) ? clone(orig[res.length]) : {};
+      g.termine = unesc(term); g.definizione = unesc(def);
+      res.push(g);
+    });
+    return res;
+  }
+  var senzaAgg = function (d) { var c = clone(d); delete c.aggiornato; return JSON.stringify(c); };
+  function mdToDossier(md, orig) {
+    var L = righeDi(md), sc = leggiScheda(L, FM_DOS, ['atto']);
+    var sez = {}, cur = null;
+    for (var i = sc.resto; i < L.length; i++) {
+      var l = L[i], n = i + 1, m = /^## (.*)$/.exec(l);
+      if (m && l.indexOf('###') !== 0) {
+        var nome = m[1].trim();
+        if (SEZ_DOS.indexOf(nome) < 0) throw err(n, 'sezione sconosciuta «' + nome + '». Sezioni ammesse: ' + SEZ_DOS.join(', ') + '.');
+        if (sez[nome]) throw err(n, 'la sezione «' + nome + '» è ripetuta.');
+        cur = sez[nome] = [];
+      } else if (cur) cur.push({ l: l, n: n });
+      else if (nonVuota(l)) throw err(n, 'testo fuori da una sezione: usa «## Presentazione», «## Iter», «## Testo», «## Sezioni», «## Fonti», «## Glossario».');
+    }
+    var res = orig ? clone(orig) : {};
+    fondiScheda(res, orig, FM_DOS, sc.fm);
+    var o = orig || {};
+    if (sez.Presentazione) res.presentazione = leggiLibero(sez.Presentazione);
+    else if (!orig) res.presentazione = '';
+    if (sez.Iter) res.iter = leggiIter(sez.Iter, o.iter); else if (!orig) res.iter = [];
+    if (sez.Testo) res.articoli = leggiTesto(sez.Testo, o.articoli); else if (!orig) res.articoli = [];
+    if (sez.Sezioni) res.sezioni = leggiSezioni(sez.Sezioni, o.sezioni); else if (!orig) res.sezioni = [];
+    if (sez.Fonti) res.fonti = leggiLibero(sez.Fonti); else if (!orig) res.fonti = '';
+    if (sez.Glossario) res.glossario = leggiGlossario(sez.Glossario, o.glossario); else if (!orig) res.glossario = [];
+    // "aggiornato" cambia solo se il dossier è davvero cambiato
+    if (!orig || senzaAgg(res) !== senzaAgg(orig)) res.aggiornato = new Date().toISOString();
+    return res;
+  }
+
+  /* ---------- identificatori ---------- */
+  function idDaTitolo(titolo, esistenti) {
+    var base = S(titolo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '') || 'atto';
+    var usati = new Set(esistenti || []), id = base, n = 2;
+    while (usati.has(id)) id = base + '-' + (n++);
+    return id;
+  }
+  function nuovoIdDossier() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /* ---------- dossier dentro l'atto ---------- */
+  function elencoDossier(atto) {
+    var a = atto || {};
+    if (Array.isArray(a.dossiers) && a.dossiers.length) return a.dossiers.map(function (d, i) { return { chiave: 'dossiers', indice: i, dossier: d }; });
+    if (Array.isArray(a.dossier)) return a.dossier.map(function (d, i) { return { chiave: 'dossier', indice: i, dossier: d }; });
+    if (isObj(a.dossier)) return [{ chiave: 'dossier', indice: -1, dossier: a.dossier }];
+    return [];
+  }
+  function applicaDossier(atto, d, loc) {
+    var a = clone(atto);
+    if (loc && loc.chiave === 'dossiers' && Array.isArray(a.dossiers) && a.dossiers[loc.indice]) a.dossiers[loc.indice] = d;
+    else if (loc && loc.chiave === 'dossier' && Array.isArray(a.dossier) && a.dossier[loc.indice]) a.dossier[loc.indice] = d;
+    else if (loc && loc.chiave === 'dossier' && isObj(a.dossier)) a.dossier = d;
+    else if (!loc) {
+      if (isObj(a.dossier) && !(Array.isArray(a.dossiers) && a.dossiers.length)) { a.dossiers = [a.dossier]; delete a.dossier; }
+      if (!Array.isArray(a.dossiers)) a.dossiers = [];
+      a.dossiers.push(d);
+    } else throw new ErroreMd('Dossier da sostituire non trovato nell\'atto.');
+    return a;
+  }
+  function sostituisciAtto(lista, atto, idOriginale) {
+    var l = (lista || []).slice(), i = idOriginale ? l.findIndex(function (x) { return x.id === idOriginale; }) : -1;
+    if (idOriginale && i < 0) throw new ErroreMd('L\'atto «' + idOriginale + '» non esiste più nell\'elenco: qualcuno potrebbe averlo eliminato.');
+    if (l.some(function (x, k) { return x.id === atto.id && k !== i; })) throw new ErroreMd('Esiste già un atto con id «' + atto.id + '».');
+    if (i >= 0) l[i] = atto; else l.push(atto);
+    return l;
+  }
+
+  /* ---------- controlli prima di pubblicare ---------- */
+  var ID_OK = /^[A-Za-z0-9._-]+$/;
+  function valida(atto, opz) {
+    opz = opz || {};
+    var e = [], w = [], a = atto || {};
+    if (!S(a.id)) e.push('Manca l\'id.');
+    else if (!ID_OK.test(a.id)) e.push('L\'id può contenere solo lettere, numeri, punto, trattino e underscore (niente spazi).');
+    if (opz.idOriginale && a.id !== opz.idOriginale) e.push('L\'id di un atto esistente non si può cambiare: romperebbe i link già pubblicati.');
+    if (!opz.idOriginale && opz.lista && opz.lista.some(function (x) { return x.id === a.id; })) e.push('Esiste già un atto con id «' + a.id + '».');
+    if (!S(a.titolo).trim()) e.push('Manca il titolo.');
+    if (!S(a.categoria).trim()) e.push('Manca la categoria.');
+    if (!S(a.stato).trim()) w.push('Lo stato è vuoto (di solito «vigente» o «annullato»).');
+    var vis = {};
+    (a.articoli || []).forEach(function (r, i) {
+      if (r.tipo === 'titolo') { if (!S(r.testo).trim()) e.push('Titolo n. ' + (i + 1) + ' vuoto.'); return; }
+      if (!S(r.numero).trim()) e.push('Un articolo non ha il numero.');
+      else if (vis[r.numero]) w.push('Il numero «' + r.numero + '» compare più di una volta.'); else vis[r.numero] = 1;
+    });
+    if (!(a.articoli || []).some(function (r) { return r.tipo !== 'titolo'; })) w.push('L\'atto non ha ancora articoli.');
+    return { errori: e, avvisi: w };
+  }
+  function validaDossier(d, atto, opz) {
+    opz = opz || {};
+    var e = [], w = [], x = d || {}, altri = elencoDossier(atto).filter(function (o) { return !(opz.loc && o.chiave === opz.loc.chiave && o.indice === opz.loc.indice); });
+    if (!S(x.titolo).trim()) e.push('Manca il titolo del dossier.');
+    if (S(x.id) && !ID_OK.test(x.id)) e.push('L\'id del dossier può contenere solo lettere, numeri, punto, trattino e underscore.');
+    if (S(x.id) && altri.some(function (o) { return o.dossier && o.dossier.id === x.id; })) e.push('Esiste già un dossier con id «' + x.id + '» in questo atto.');
+    if ((altri.length + 1) > 1 && !S(x.id)) e.push('Quando l\'atto ha più dossier ognuno deve avere un id.');
+    (x.articoli || []).forEach(function (r) {
+      if (r.tipo !== 'titolo' && !S(r.numero).trim()) e.push('Un articolo del dossier non ha il numero.');
+    });
+    return { errori: e, avvisi: w };
+  }
+
+  /* ---------- modelli per i nuovi elementi ---------- */
+  function modelloAtto() {
+    return attoToMd({ id: '', categoria: '', numero: '', anno: String(new Date().getFullYear()), titolo: '', dataEmanazione: '', promulgatoDa: '', stato: 'vigente', luogo: '', immagine: '', didascalia: '', sommario: '',
+      articoli: [{ tipo: 'titolo', testo: 'TITOLO I - DISPOSIZIONI GENERALI' }, { numero: '1', rubrica: 'Oggetto', commi: [{ testo: 'Scrivi qui il primo comma.', sottocommi: [] }] }] });
+  }
+  function modelloDossier(atto) {
+    return dossierToMd({ id: nuovoIdDossier(), titolo: '', sottotitolo: '', ente: '', data: '', pubblicazione: '', etichettaPrima: 'Testo vigente', etichettaDopo: 'Testo modificato',
+      presentazione: '', iter: [], articoli: [{ tipo: 'articolo', numero: '1', riferimento: '', righe: [{ prima: 'Testo vigente.', dopo: 'Testo modificato.', etichetta: '', livello: 0 }] }], sezioni: [], fonti: '', glossario: [] }, atto);
+  }
+
+  return { ErroreMd: ErroreMd, attoToMd: attoToMd, mdToAtto: mdToAtto, dossierToMd: dossierToMd, mdToDossier: mdToDossier,
+    valida: valida, validaDossier: validaDossier, elencoDossier: elencoDossier, applicaDossier: applicaDossier, sostituisciAtto: sostituisciAtto,
+    idDaTitolo: idDaTitolo, nuovoIdDossier: nuovoIdDossier, modelloAtto: modelloAtto, modelloDossier: modelloDossier };
+};
+
+const creaRedazione = function () {
+  'use strict';
+  var box = document.getElementById('ews-redazione');
+  if (!box) return;
+  var R = window.RedMD, token = sessionStorage.getItem('red_token'), lista = [], cur = null, pulito = '';
+  var el = function (tag, testo, padre) { var e = document.createElement(tag); if (testo) e.textContent = testo; if (padre) padre.appendChild(e); return e; };
+  var stile = el('style', '#ews-redazione{padding:12px 16px}#ews-redazione select,#ews-redazione input,#ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}#ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}#ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}#ews-redazione .area>*{flex:1 1 320px;min-width:0}#ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}#ews-redazione pre{white-space:pre-wrap}#ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
+  var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg';
+  var tipo = el('select', '', editor); [['atto', 'Atti'], ['dossier', 'Dossier']].forEach(function (x) { el('option', x[1], tipo).value = x[0]; });
+  var cerca = el('input', '', editor); cerca.placeholder = 'Cerca…';
+  var scelta = el('select', '', editor);
+  var nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor);
+  var testo = el('textarea', '', editor); testo.spellcheck = true;
+  editor.hidden = true;
+  var dici = function (t) { msg.textContent = t || ''; };
+  var sporco = function () { return testo.value !== pulito; };
+  var lascia = function () { return !sporco() || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
+  addEventListener('beforeunload', function (e) { if (sporco()) { e.preventDefault(); e.returnValue = ''; } });
+
+  function chiama(corpo) {
+    var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store' };
+    return fetch('/api/atti', opz).then(function (r) {
+      return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; });
+    });
+  }
+  function voci() {
+    if (tipo.value === 'atto') return lista.map(function (a) { return { nome: a.titolo || a.id, atto: a }; });
+    var out = [];
+    lista.forEach(function (a) { R.elencoDossier(a).forEach(function (o) { out.push({ nome: (o.dossier.titolo || o.dossier.id || 'dossier') + ' (' + a.id + ')', atto: a, loc: o }); }); });
+    return out;
+  }
+  function riempi() {
+    var q = cerca.value.toLowerCase(); scelta.textContent = '';
+    el('option', 'Scegli da modificare…', scelta).value = '';
+    voci().forEach(function (v, i) { if (v.nome.toLowerCase().indexOf(q) >= 0) el('option', v.nome, scelta).value = i; });
+  }
+  function apri(c, md) { cur = c; testo.value = pulito = md; dici(''); anteprima(); }
+
+  scelta.onchange = function () {
+    var v = voci()[scelta.value];
+    if (scelta.value === '' || !v || !lascia()) return;
+    try {
+      if (tipo.value === 'atto') apri({ tipo: 'atto', id: v.atto.id, foto: JSON.stringify(v.atto) }, R.attoToMd(v.atto));
+      else apri({ tipo: 'dossier', id: v.atto.id, loc: { chiave: v.loc.chiave, indice: v.loc.indice }, foto: JSON.stringify(v.loc.dossier) }, R.dossierToMd(v.loc.dossier, v.atto));
+    } catch (e) { dici(e.message); }
+  };
+  nuovo.onclick = function () {
+    if (!lascia()) return;
+    if (tipo.value === 'atto') return apri({ tipo: 'atto' }, R.modelloAtto());
+    var id = prompt('ID dell’atto a cui aggiungere il dossier:');
+    var a = lista.filter(function (x) { return x.id === id; })[0];
+    if (!a) return id !== null && dici('Atto non trovato.');
+    apri({ tipo: 'dossier', id: a.id }, R.modelloDossier(a));
+  };
+  tipo.onchange = cerca.oninput = riempi;
+
+  // ---- anteprima e guida
+  var area = el('div', '', editor); area.className = 'area'; area.appendChild(testo);
+  var vista = el('div', '', area); vista.className = 'vista';
+  var guida = el('details', '', editor); el('summary', 'Guida alla sintassi', guida);
+  el('pre', [
+    'SCHEDA: tra due righe ---, una riga «campo: valore» per ogni dato. L’id di un atto esistente non si cambia.',
+    '', 'ATTI', '## TITOLO I - NOME          titolo', '### Art. 1 - Rubrica        articolo',
+    'Ogni paragrafo è un comma (riga vuota per separare).', '- voce                      sottocomma',
+    '', 'DOSSIER', 'Sezioni: ## Presentazione, ## Iter, ## Testo, ## Sezioni, ## Fonti, ## Glossario',
+    'In ## Testo: ### titolo, #### Art. 1 - riferimento', 'testo                       riga invariata',
+    'vecchio >>> nuovo           riga modificata', '>>> nuovo                   riga inserita',
+    'vecchio >>>                 riga eliminata', '[a)] testo                  riga con etichetta',
+    'Due spazi iniziali = un livello di rientro.', 'Glossario: - termine :: definizione'
+  ].join('\n'), guida);
+  var attesa;
+  function anteprima() {
+    vista.textContent = '';
+    if (!cur) return;
+    try {
+      var x = cur.tipo === 'atto' ? R.mdToAtto(testo.value, null) : R.mdToDossier(testo.value, null);
+      el('h2', x.titolo || '(senza titolo)', vista);
+      el('p', x.sommario || x.sottotitolo || x.presentazione || '', vista);
+      (x.articoli || []).forEach(function (a) {
+        if (a.tipo === 'titolo') return el('h3', a.testo, vista);
+        el('h4', 'Art. ' + a.numero + ((a.rubrica || a.riferimento) ? ' - ' + (a.rubrica || a.riferimento) : ''), vista);
+        (a.commi || []).forEach(function (c) {
+          el('p', c.testo, vista);
+          if (c.sottocommi.length) { var ul = el('ul', '', vista); c.sottocommi.forEach(function (t) { el('li', t, ul); }); }
+        });
+        (a.righe || []).forEach(function (r) {
+          var p = el('p', r.etichetta ? r.etichetta + ' ' : '', vista); p.style.marginLeft = (r.livello * 1.5) + 'em';
+          if (r.prima === r.dopo) el('span', r.prima, p);
+          else { el('del', r.prima, p); el('span', ' ', p); el('ins', r.dopo, p); }
+        });
+      });
+    } catch (e) { el('p', e.message, vista); }
+  }
+  testo.oninput = function () { clearTimeout(attesa); attesa = setTimeout(anteprima, 400); };
+
+  // Rilegge dal server, controlla i conflitti e sostituisce il solo elemento modificato
+  function prepara(c, sorgente, fresca) {
+    var atto = fresca.filter(function (a) { return a.id === c.id; })[0], esito, finale, dopo;
+    var conflitto = new Error('Conflitto: l’elemento è stato cambiato da altri dopo l’apertura. Copia il tuo testo e riaprilo.');
+    if (c.id && !atto) throw conflitto;
+    if (c.tipo === 'atto') {
+      if (c.id && JSON.stringify(atto) !== c.foto) throw conflitto;
+      finale = R.mdToAtto(sorgente, c.id ? atto : null);
+      if (!finale.id) finale.id = R.idDaTitolo(finale.titolo, fresca.map(function (a) { return a.id; }));
+      esito = R.valida(finale, { idOriginale: c.id, lista: fresca });
+      dopo = { tipo: 'atto', id: finale.id, foto: JSON.stringify(finale) };
+    } else {
+      var vecchio = null;
+      if (c.loc) {
+        var o = R.elencoDossier(atto).filter(function (x) { return x.chiave === c.loc.chiave && x.indice === c.loc.indice; })[0];
+        if (!o || JSON.stringify(o.dossier) !== c.foto) throw conflitto;
+        vecchio = o.dossier;
+      }
+      var d = R.mdToDossier(sorgente, vecchio);
+      esito = R.validaDossier(d, atto, { loc: c.loc });
+      finale = R.applicaDossier(atto, d, c.loc);
+      var tutti = R.elencoDossier(finale), loc = c.loc || tutti[tutti.length - 1];
+      dopo = { tipo: 'dossier', id: c.id, loc: { chiave: loc.chiave, indice: loc.indice }, foto: JSON.stringify(d) };
+    }
+    return { esito: esito, lista: R.sostituisciAtto(fresca, finale, c.id), dopo: dopo };
+  }
+  pubblica.onclick = function () {
+    if (!cur) return dici('Apri o crea prima un elemento.');
+    var c = cur, sorgente = testo.value;
+    pubblica.disabled = nuovo.disabled = scelta.disabled = true; dici('Controllo…');
+    chiama().then(function (r) {
+      var p = prepara(c, sorgente, r.atti);
+      if (p.esito.errori.length) throw new Error(p.esito.errori.join('\n'));
+      if (!confirm(p.esito.avvisi.concat('Pubblicare subito sul database?').join('\n'))) return dici('Pubblicazione annullata.');
+      return chiama({ azione: 'salva', atti: p.lista }).then(function () {
+        lista = p.lista; cur = p.dopo; pulito = sorgente; riempi(); dici('Pubblicato.');
+      });
+    }).catch(function (e) {
+      if (e.stato === 401) { entra(); dici(e.message + ' Il testo resta qui sotto.'); } else dici(e.message);
+    }).then(function () { pubblica.disabled = nuovo.disabled = scelta.disabled = false; });
+  };
+
+  function carica() {
+    editor.hidden = false; accesso.textContent = '';
+    if (lista.length) return;
+    chiama().then(function (r) { lista = r.atti; riempi(); }).catch(function (e) { dici(e.message); });
+  }
+  function entra() {
+    token = null; sessionStorage.removeItem('red_token');
+    accesso.textContent = '';
+    var qr = el('div', '', accesso); qr.id = 'red-login';
+    var monta = function () {
+      window.EstjiLogin.mount('#red-login', { clientId: 'normaktiv', scopes: ['profile.basic', 'normaktiv.edit'], onLogin: function (res) {
+        chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
+          token = r.token; sessionStorage.setItem('red_token', token); dici(''); carica();
+        }).catch(function (e) { dici(e.message); });
+      } });
+    };
+    if (window.EstjiLogin) return monta();
+    var s = el('script', '', document.head); s.src = '/estji-login.js'; s.onload = monta;
+    s.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+  }
+  if (token) carica(); else entra();
+};
+
+const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n(' + creaRedazione + ')();\n';
+
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
+  if (q.lib === 'redazione') {
+    res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.status(200).send(libRedazione());
+    return;
+  }
   if (q.cerca) return cercaTutto(req, res);
   // CORS (sola lettura): permette al Site Builder e ai siti pubblicati su altri domini di leggere i JSON dei piani.
   // Per limitarlo imposta CORS_ORIGIN su Vercel (es. https://mio-sito.vercel.app); di base e' aperto.

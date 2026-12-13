@@ -29,19 +29,23 @@ function intestazioni(token) {
 
 // Legge un file JSON dalla repo DATA. Se il file non esiste ancora (404),
 // restituisce valoreDiDefault invece di lanciare un errore (utile ai primi avvii).
+// Il file si legge nel formato "raw": con la risposta JSON normale le Contents API
+// consegnano il contenuto solo fino a 1 MB (oltre, il campo "content" arriva vuoto
+// e la lettura fallirebbe); in formato raw funziona fino a 100 MB.
 export async function leggiFileJson(percorso, valoreDiDefault) {
     const { repo, branch, token } = configurazione();
     const url = `${GITHUB_API}/repos/${repo}/contents/${percorso}?ref=${encodeURIComponent(branch)}`;
 
-    const risposta = await fetch(url, { headers: intestazioni(token) });
+    const risposta = await fetch(url, {
+        headers: { ...intestazioni(token), 'Accept': 'application/vnd.github.raw+json' }
+    });
 
     if (risposta.status === 404) return valoreDiDefault;
     if (!risposta.ok) {
         throw new Error(`GitHub ha risposto ${risposta.status} leggendo ${percorso}`);
     }
 
-    const corpo = await risposta.json();
-    const testo = Buffer.from(corpo.content, 'base64').toString('utf-8');
+    const testo = await risposta.text();
     return JSON.parse(testo);
 }
 
@@ -51,6 +55,7 @@ export async function scriviFileJson(percorso, valore, messaggioCommit) {
     const url = `${GITHUB_API}/repos/${repo}/contents/${percorso}`;
 
     // Serve lo sha corrente per poter sovrascrivere; assente se il file non esiste ancora.
+    // (La risposta di metadati contiene lo sha anche per file oltre 1 MB: qui il contenuto non serve.)
     let shaCorrente;
     const rispostaLettura = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, { headers: intestazioni(token) });
     if (rispostaLettura.ok) {
