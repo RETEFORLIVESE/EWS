@@ -142,7 +142,7 @@
       });
     }
 
-    const stato = atto.stato === "vigente" ? "VIGENTE" : atto.stato === "annullato" ? "ANNULLATO" : "ABROGATO";
+    const stato = atto.stato === "vigente" ? "VIGENTE" : atto.stato === "annullato" ? "ANNULLATO" : atto.stato === "stesura" ? "IN STESURA" : "ABROGATO";
     pdf.scrivi(`${(atto.categoria || "").toString().toUpperCase()}  |  ${stato}`,
       { font: "helvetica", stile: "bold", size: 9, colore: C.blu, dopo: 3 });
     pdf.scrivi(atto.titolo, { font: "helvetica", stile: "bold", size: 20, colore: C.scuro, dopo: 3, interlinea: 1.25 });
@@ -304,7 +304,9 @@
       ? `<span class="badge-stato">vigente</span>`
       : atto.stato === "annullato"
         ? `<span class="badge-stato annullato">annullato</span>`
-        : `<span class="badge-stato abrogato">abrogato</span>`;
+        : atto.stato === "stesura"
+          ? `<span class="badge-stato stesura" style="background:#fff4d6;color:#7a5200;border-color:#e6c36a;">in stesura</span>`
+          : `<span class="badge-stato abrogato">abrogato</span>`;
 
     // Indice: per ogni articolo mostriamo il link principale e, quando
     // l'articolo ha più di un comma, un sotto-elenco con i link ai singoli commi.
