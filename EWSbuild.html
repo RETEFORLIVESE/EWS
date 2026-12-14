@@ -566,7 +566,7 @@ function PVW(A){
     doc.setFont('times','normal');doc.setFontSize(8.5);doc.setTextColor('#666666');doc.text(dt,W-ML,52,{align:'right'});
     doc.setDrawColor(col);doc.setLineWidth(1.5);doc.line(ML,72,W-ML,72);
     doc.setLineWidth(.5);doc.setDrawColor('#999999');doc.line(ML,H-44,W-ML,H-44);doc.setFontSize(8);doc.text(doc.splitTextToSize(url,CW-90)[0]||'',ML,H-31);doc.text('Pagina '+i+' di '+N,W-ML,H-31,{align:'right'})}
-   const h1=root.querySelector('h1'),sl=String((h1&&h1.textContent)||document.title||'documento').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,60)||'documento';
+   const h1=root.querySelector('h1,h2'),sl=String((h1&&h1.textContent)||document.title||'documento').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,60)||'documento';
    doc.save(sl+'.pdf');
   }catch(x){console.warn('PDF:',x);print()}
   finally{if(btn)btn.textContent=lab}

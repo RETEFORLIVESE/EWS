@@ -1129,6 +1129,15 @@ const creaRedazione = function (box) {
   var scelta = el('select', '', editor);
   var nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor);
   var esci = el('button', 'Esci', editor);
+
+  // ---- Esporta PDF: stessa finestra «Colonna intera / Due colonne» dell'atto pubblicato, applicata all'anteprima
+  var pdfB = el('button', '\u2b07 Esporta PDF', editor); editor.insertBefore(pdfB, esci);
+  pdfB.title = 'Scarica l\u2019anteprima in PDF, a una o a due colonne';
+  pdfB.onclick = function () {
+    if (!vista.textContent.trim()) return dici('Apri o crea prima un elemento: il PDF si fa dall\u2019anteprima.');
+    try { if (!window.PVW) throw new Error('motore PDF non caricato in questa pagina'); if (!PVW.pdfAsk) PVW(PVW.A || '/'); PVW.pdfAsk(vista, pdfB); }
+    catch (e) { dici('Impossibile preparare il PDF: ' + e.message); }
+  };
   var testo = el('textarea', '', editor); testo.spellcheck = true;
   editor.hidden = true;
   var dici = function (t) { msg.textContent = t || ''; };
@@ -1302,6 +1311,15 @@ const creaRedazioneCorte = function (box) {
   var scelta = el('select', '', editor), pubblica = el('button', 'Pubblica sentenza', editor), esci = el('button', 'Esci', editor);
   var area = el('div', '', editor); area.className = 'area';
   var testo = el('textarea', '', area), vista = el('div', '', area); vista.className = 'vista';
+
+  // ---- Esporta PDF: stessa finestra «Colonna intera / Due colonne» dell'atto pubblicato, applicata all'anteprima
+  var pdfB = el('button', '\u2b07 Esporta PDF', editor); editor.insertBefore(pdfB, esci);
+  pdfB.title = 'Scarica l\u2019anteprima in PDF, a una o a due colonne';
+  pdfB.onclick = function () {
+    if (!vista.textContent.trim()) return dici('Apri o crea prima un elemento: il PDF si fa dall\u2019anteprima.');
+    try { if (!window.PVW) throw new Error('motore PDF non caricato in questa pagina'); if (!PVW.pdfAsk) PVW(PVW.A || '/'); PVW.pdfAsk(vista, pdfB); }
+    catch (e) { dici('Impossibile preparare il PDF: ' + e.message); }
+  };
   var dici = function (t) { msg.textContent = t || ''; };
   var lascia = function () { return testo.value === pulito || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
   addEventListener('beforeunload', function (e) { if (testo.value !== pulito) { e.preventDefault(); e.returnValue = ''; } });
@@ -1460,6 +1478,15 @@ const creaRedazioneCTSU = function (box) {
   var scelta = el('select', '', editor), nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor), esci = el('button', 'Esci', editor);
   var area = el('div', '', editor); area.className = 'area';
   var testo = el('textarea', '', area), vista = el('div', '', area); vista.className = 'vista';
+
+  // ---- Esporta PDF: stessa finestra «Colonna intera / Due colonne» dell'atto pubblicato, applicata all'anteprima
+  var pdfB = el('button', '\u2b07 Esporta PDF', editor); editor.insertBefore(pdfB, esci);
+  pdfB.title = 'Scarica l\u2019anteprima in PDF, a una o a due colonne';
+  pdfB.onclick = function () {
+    if (!vista.textContent.trim()) return dici('Apri o crea prima un elemento: il PDF si fa dall\u2019anteprima.');
+    try { if (!window.PVW) throw new Error('motore PDF non caricato in questa pagina'); if (!PVW.pdfAsk) PVW(PVW.A || '/'); PVW.pdfAsk(vista, pdfB); }
+    catch (e) { dici('Impossibile preparare il PDF: ' + e.message); }
+  };
   el('p', 'Sintassi: ## titolo di parte, ### sezione, > introduzione, un paragrafo per comma, - sottocomma.', editor);
   var dici = function (t) { msg.textContent = t || ''; };
   var lascia = function () { return testo.value === pulito || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
