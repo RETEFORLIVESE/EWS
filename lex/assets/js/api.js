@@ -29,8 +29,9 @@ const API = {
   },
 
   async loadAtti() {
-    // Se c'è una sessione di redazione, il server include anche gli atti in "stesura".
-    const headers = this._sessione.token ? { 'Authorization': 'Bearer ' + this._sessione.token } : {};
+    // Gli atti in "stesura" arrivano solo alla pagina di redazione (con sessione valida): nel resto del sito restano nascosti.
+    const inRedazione = /redazione/i.test(location.pathname);
+    const headers = (inRedazione && this._sessione.token) ? { 'Authorization': 'Bearer ' + this._sessione.token } : {};
     const res = await fetch('/api/atti', { headers });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

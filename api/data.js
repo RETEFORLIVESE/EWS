@@ -328,7 +328,7 @@ async function cercaNeiDataset(repo, termini) {
       const r = await fetch('https://api.github.com/repos/' + repo + '/contents/' + encodeURI(percorso) + ref, { headers: intestazioni(true) });
       if (!r.ok) throw new Error(percorso + ': GitHub ' + r.status);
       const json = await r.json();
-      const lista = Array.isArray(json) ? json : json[cfg.chiave] || [];
+      const lista = (Array.isArray(json) ? json : json[cfg.chiave] || []).filter((it) => !eBozza(it));   // le bozze (stato "stesura") non si cercano
       const nested = (k) => (cfg.allegati && RX_ALLEGATI.test(k)) || (cfg.escludi && cfg.escludi.includes(k));   // sentenze/dossier sono risultati a parte; copertina/galleria non sono testo
       const voci = lista.map((it) => {
         const s = cfg.scheda(it);
@@ -600,6 +600,19 @@ async function cercaTutto(req, res) {
 //   /api/data?file=piani/2026.json           -> anche dentro le sottocartelle
 //   /api/data?elenco=1                       -> { files: [ ...tutti i JSON leggibili... ] }
 //   /api/data?cerca=1&q=...                  -> ricerca (invariata)
+// Atti in "stesura" = bozze: mai nelle letture pubbliche (siti generati, ricerca). Li vede solo l'editor di
+// redazione, che passa da /api/atti con il token di sessione (vedi api/atti.js).
+const eBozza = (it) => !!it && typeof it === 'object' && String(it.stato || '').trim().toLowerCase() === 'stesura';
+function togliBozze(j) {
+  if (Array.isArray(j)) return j.filter((it) => !eBozza(it));
+  if (j && typeof j === 'object') return Object.fromEntries(Object.entries(j).map(([k, v]) => [k, Array.isArray(v) ? v.filter((it) => !eBozza(it)) : v]));
+  return j;
+}
+function senzaBozzeTesto(testo) {
+  if (!/stesura/i.test(testo)) return testo;                 // nessuna bozza: il file resta identico a prima
+  try { return JSON.stringify(togliBozze(JSON.parse(testo))); } catch (_) { return testo; }
+}
+
 async function leggiJson(wanted) {
   const repo = dataRepo();
   const ref = process.env.DATA_BRANCH ? '?ref=' + encodeURIComponent(process.env.DATA_BRANCH) : '';
@@ -1124,7 +1137,7 @@ const creaRedazione = function (box) {
   addEventListener('beforeunload', function (e) { if (sporco()) { e.preventDefault(); e.returnValue = ''; } });
 
   function chiama(corpo) {
-    var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store' };
+    var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store', headers: token ? { Authorization: 'Bearer ' + token } : {} };   // il token fa includere anche le bozze
     return fetch('/api/atti', opz).then(function (r) {
       return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; });
     });
@@ -1565,12 +1578,12 @@ module.exports = async (req, res) => {
       const testo = await leggiJson(richiesti[0]);
       if (testo == null) { res.status(502).json({ error: 'impossibile leggere il file dal repo dati' }); return; }
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.status(200).send(soloCampi(testo, q.campi));
+      res.status(200).send(soloCampi(senzaBozzeTesto(testo), q.campi));
       return;
     }
     const out = {}, mancanti = [];
     await Promise.all(richiesti.map(async (n) => {
-      try { const t = await leggiJson(n); if (t == null) mancanti.push(n); else out[n] = JSON.parse(t); } catch (_) { mancanti.push(n); }
+      try { const t = await leggiJson(n); if (t == null) mancanti.push(n); else out[n] = togliBozze(JSON.parse(t)); } catch (_) { mancanti.push(n); }
     }));
     if (mancanti.length) out._mancanti = mancanti;
     res.status(200).json(out);
