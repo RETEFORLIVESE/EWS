@@ -29,7 +29,9 @@ const API = {
   },
 
   async loadAtti() {
-    const res = await fetch('/api/atti');
+    // Se c'è una sessione di redazione, il server include anche gli atti in "stesura".
+    const headers = this._sessione.token ? { 'Authorization': 'Bearer ' + this._sessione.token } : {};
+    const res = await fetch('/api/atti', { headers });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       throw new Error(data.message ? `HTTP ${res.status}: ${data.message}` : `HTTP ${res.status}`);

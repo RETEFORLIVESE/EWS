@@ -47,7 +47,12 @@ async function gestisciGet(req, res) {
         res.setHeader('Cache-Control', 'no-store');
         if (chiave === 'atti') {
             const registro = await leggiFileJson(file, { atti: [] });
-            return res.status(200).json({ atti: estraiAtti(registro) });
+            let lista = estraiAtti(registro);
+            // Gli atti in "stesura" sono bozze: li vede solo la redazione autenticata.
+            let redazione = null;
+            try { redazione = sessioneDaRichiesta(req, 'normaktiv'); } catch (e) { redazione = null; }
+            if (!redazione) lista = lista.filter(a => !a || a.stato !== 'stesura');
+            return res.status(200).json({ atti: lista });
         }
         // Le altre risorse (es. organi.json) vengono restituite così come sono.
         const dati = await leggiFileJson(file, chiave === 'imprese' ? { imprese: [] } : {});
