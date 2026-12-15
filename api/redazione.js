@@ -115,28 +115,22 @@
     return c;
   }
 
+  // Tag come in EWS: "lavoro, #Ambiente  trasporti" -> ["#lavoro", "#ambiente", "#trasporti"]
+  function elencoTag(v) {
+    const lista = Array.isArray(v) ? v : String(v == null ? "" : v).split(/[\s,;]+/);
+    const out = [];
+    lista.forEach(t => {
+      const p = String(t == null ? "" : t).trim().replace(/^#+/, "").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, "");
+      if (p && !out.includes("#" + p)) out.push("#" + p);
+    });
+    return out;
+  }
+
   function categorieDisponibili() {
     const set = new Set(atti.map(a => a.categoria).filter(Boolean));
     ["Statuto Costituzionale", "Regolamento", "Codice", "Editto", "Decreto"]
       .forEach(c => set.add(c));
     return [...set];
-  }
-
-  // Tag (#parola): "lavoro, #Ambiente  trasporti" -> ["#lavoro", "#ambiente", "#trasporti"]
-  function normalizzaTag(testo) {
-    const lista = Array.isArray(testo) ? testo : (testo || "").toString().split(/[\s,;]+/);
-    const visti = new Set();
-    lista.forEach(t => {
-      const p = (t || "").toString().trim().replace(/^#+/, "").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, "");
-      if (p) visti.add("#" + p);
-    });
-    return [...visti];
-  }
-
-  function tagDisponibili() {
-    const set = new Set();
-    atti.forEach(a => normalizzaTag(a.tag).forEach(t => set.add(t)));
-    return [...set].sort();
   }
 
   function mostraMessaggio(msg) {
@@ -245,8 +239,7 @@
         <div>
           <span class="badge-categoria">${escapeHtml(a.categoria)}</span>
           <p class="redazione-riga__titolo">${escapeHtml(a.titolo)}</p>
-          <p class="redazione-riga__meta">n. ${escapeHtml(a.numero)}/${escapeHtml(a.anno)} &middot; ${a.articoli.length} articoli</p>
-          ${normalizzaTag(a.tag).length ? `<p class="redazione-riga__meta">${normalizzaTag(a.tag).map(escapeHtml).join(" ")}</p>` : ""}
+          <p class="redazione-riga__meta">n. ${escapeHtml(a.numero)}/${escapeHtml(a.anno)} &middot; ${a.articoli.length} articoli${elencoTag(a.tag).length ? " &middot; " + escapeHtml(elencoTag(a.tag).join(" ")) : ""}</p>
         </div>
         <div class="redazione-riga__azioni">
           <button type="button" class="redazione-btn redazione-btn--piccolo" data-modifica="${escapeHtml(a.id)}">Modifica</button>
@@ -257,7 +250,7 @@
     return `
       <p class="breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="redazione.html">Redazione</a> &rsaquo; Carica atto esistente</p>
       <h1>Carica atto esistente</h1>
-      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o #tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
+      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
       <div id="redazione-elenco-carica">${righe || "<p>Nessun atto presente.</p>"}</div>
       <p style="margin-top:20px;"><button type="button" class="redazione-btn redazione-btn--secondario" data-azione="menu">&larr; Torna al menu</button></p>`;
   }
@@ -297,7 +290,7 @@
       <p class="breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="redazione.html">Redazione</a> &rsaquo; Dossier delle modifiche</p>
       <h1>Dossier delle modifiche</h1>
       <p style="color:var(--inchiostro-tenue);max-width:62ch;margin-top:0;">Ogni atto può avere più dossier (per esempio uno per ogni riforma o versione). I lettori scelgono quale consultare da un elenco ordinato per data.</p>
-      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o #tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
+      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
       <div id="redazione-elenco-carica">${righe || "<p>Nessun atto presente.</p>"}</div>
       <p style="margin-top:20px;"><button type="button" class="redazione-btn redazione-btn--secondario" data-azione="menu">&larr; Torna al menu</button></p>`;
   }
@@ -567,13 +560,6 @@
             <input type="text" id="f-categoria-nuova" placeholder="Lascia vuoto per usare quella scelta sopra" />
           </div>
         </div>
-        <div class="redazione-campo">
-          <label for="f-tag">Tag</label>
-          <input type="text" id="f-tag" list="f-tag-lista" autocomplete="off" placeholder="es. #lavoro #ambiente (separati da spazio o virgola)"
-                 value="${atto ? escapeHtml(normalizzaTag(atto.tag).join(" ")) : ""}" />
-          <datalist id="f-tag-lista">${tagDisponibili().map(t => `<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>
-          <small style="color:var(--inchiostro-tenue);font-size:.78rem;">Parole chiave libere, in aggiunta alla categoria. Si scrivono con o senza #.</small>
-        </div>
         <div class="redazione-riga-campi">
           <div class="redazione-campo"><label for="f-numero">Numero</label><input type="text" id="f-numero" value="${atto ? escapeHtml(atto.numero) : ""}" /></div>
           <div class="redazione-campo"><label for="f-anno">Anno</label><input type="text" id="f-anno" value="${atto ? escapeHtml(atto.anno) : new Date().getFullYear()}" /></div>
@@ -593,6 +579,14 @@
         <div class="redazione-campo">
           <label for="f-sommario">Sommario (mostrato nell'elenco)</label>
           <textarea id="f-sommario" rows="2">${atto ? escapeHtml(atto.sommario) : ""}</textarea>
+        </div>
+        <div class="redazione-campo">
+          <label for="f-tag">Tag (facoltativi)</label>
+          <input type="text" id="f-tag" value="${atto ? escapeHtml(elencoTag(atto.tag).join(" ")) : ""}"
+                 placeholder="es. #lavoro #ambiente (separati da spazio o virgola)" autocomplete="off" />
+          <small style="color:var(--inchiostro-tenue);font-size:.78rem;">
+            Parole chiave per ritrovare l'atto: compaiono nell'elenco e nella ricerca. Il # si aggiunge da solo.
+          </small>
         </div>
         <div class="redazione-campo">
           <label for="f-immagine">Immagine dell'atto (facoltativa)</label>
@@ -653,13 +647,10 @@
     });
   }
 
-  function originale0Tag() { const o = atti.find(a => a.id === idInModifica); return o ? o.tag : ""; }
-
   function raccogliAtto() {
     const titolo = document.getElementById("f-titolo").value.trim();
     const catNuova = document.getElementById("f-categoria-nuova").value.trim();
     const categoria = catNuova || document.getElementById("f-categoria").value;
-    const tag = normalizzaTag(document.getElementById("f-tag") ? document.getElementById("f-tag").value : originale0Tag());
     const idBase = slugify(document.getElementById("f-id").value.trim() || titolo);
     const originale = atti.find(a => a.id === idInModifica) || {};   // conserva le pronunce della Corte
     const copEl = document.querySelector("#redazione-form [data-cop]");
@@ -669,7 +660,6 @@
     return {
       id: idUnivoco(idBase, idInModifica),
       categoria,
-      ...(tag.length ? { tag } : {}),
       numero: document.getElementById("f-numero").value.trim(),
       anno: document.getElementById("f-anno").value.trim(),
       titolo,
@@ -677,6 +667,7 @@
       promulgatoDa: document.getElementById("f-promulgato").value.trim(),
       stato: document.getElementById("f-stato").value,
       sommario: document.getElementById("f-sommario").value.trim(),
+      ...(elencoTag(document.getElementById("f-tag").value).length ? { tag: elencoTag(document.getElementById("f-tag").value) } : {}),   // tag (come in EWS); vuoti = non salvati
       immagine: urlImmagineSicuro(document.getElementById("f-immagine").value),
       didascalia: document.getElementById("f-didascalia").value.trim(),
       luogo: document.getElementById("f-luogo").value || "",
@@ -912,10 +903,6 @@
         vai("editor", atto);
         mostraMessaggio("✅ Salvato sul database. Sarà visibile a tutti gli utenti del sito.");
       }
-    });
-
-    root.addEventListener("focusout", e => {
-      if (e.target.id === "f-tag") e.target.value = normalizzaTag(e.target.value).join(" ");
     });
 
     root.addEventListener("input", e => {
