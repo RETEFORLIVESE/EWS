@@ -16,6 +16,11 @@
 //   - nomi che sembrano credenziali (password, token, secret, session, utenti, users, account...)
 // Per la modalita' restrittiva imposta DATA_SOLO="atti.json,organi.json,piani/" (file esatti o cartelle che finiscono con "/"):
 // allora si legge SOLO cio' che e' elencato.
+const { timingSafeEqual } = require('crypto');
+// confronto a tempo costante (la chiave di ricerca non si indovina misurando i tempi di risposta)
+const uguali = (a, b) => { const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || '')); return x.length === y.length && timingSafeEqual(x, y); };
+// intestazioni di sicurezza su ogni risposta
+const sicura = (res) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Frame-Options', 'DENY'); };
 const BLOCCATI = ['unitext.json'].concat((process.env.DATA_BLOCK || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
 const SOLO = (process.env.DATA_SOLO || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 const CARTELLE_PRIVATE = /^(privat[oie]|bozze|drafts?|backups?|segret[oi]|secrets?|node_modules)$/i;
@@ -554,11 +559,12 @@ async function cercaTutto(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const chiave = process.env._ACCESS_KEY;
-    if (chiave && req.query.k !== chiave) return res.status(401).json({ error: 'Chiave non valida' });
+    if (chiave && !uguali(req.query.k || req.headers['x-access-key'], chiave)) return res.status(401).json({ error: 'Chiave non valida' });
 
     const q = String(req.query.q || '').trim();
     if (q.length < 2) return res.status(400).json({ error: 'Scrivi almeno 2 caratteri' });
-    const termini = q.toLowerCase().split(/\s+/);
+    if (q.length > 200) return res.status(400).json({ error: 'Ricerca troppo lunga' });
+    const termini = q.toLowerCase().split(/\s+/).slice(0, 8);
 
     const repoData = dataRepo();
     const org = repoData.split('/')[0];
@@ -1576,6 +1582,7 @@ const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
 
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
+  sicura(res);
   if (q.lib === 'redazione') {
     res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');
