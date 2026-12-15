@@ -115,6 +115,17 @@
     return c;
   }
 
+  // Tag come in EWS: "lavoro, #Ambiente  trasporti" -> ["#lavoro", "#ambiente", "#trasporti"]
+  function elencoTag(v) {
+    const lista = Array.isArray(v) ? v : String(v == null ? "" : v).split(/[\s,;]+/);
+    const out = [];
+    lista.forEach(t => {
+      const p = String(t == null ? "" : t).trim().replace(/^#+/, "").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, "");
+      if (p && !out.includes("#" + p)) out.push("#" + p);
+    });
+    return out;
+  }
+
   function categorieDisponibili() {
     const set = new Set(atti.map(a => a.categoria).filter(Boolean));
     ["Statuto Costituzionale", "Regolamento", "Codice", "Editto", "Decreto"]
@@ -228,7 +239,7 @@
         <div>
           <span class="badge-categoria">${escapeHtml(a.categoria)}</span>
           <p class="redazione-riga__titolo">${escapeHtml(a.titolo)}</p>
-          <p class="redazione-riga__meta">n. ${escapeHtml(a.numero)}/${escapeHtml(a.anno)} &middot; ${a.articoli.length} articoli</p>
+          <p class="redazione-riga__meta">n. ${escapeHtml(a.numero)}/${escapeHtml(a.anno)} &middot; ${a.articoli.length} articoli${elencoTag(a.tag).length ? " &middot; " + escapeHtml(elencoTag(a.tag).join(" ")) : ""}</p>
         </div>
         <div class="redazione-riga__azioni">
           <button type="button" class="redazione-btn redazione-btn--piccolo" data-modifica="${escapeHtml(a.id)}">Modifica</button>
@@ -239,7 +250,7 @@
     return `
       <p class="breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="redazione.html">Redazione</a> &rsaquo; Carica atto esistente</p>
       <h1>Carica atto esistente</h1>
-      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo o categoria&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
+      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
       <div id="redazione-elenco-carica">${righe || "<p>Nessun atto presente.</p>"}</div>
       <p style="margin-top:20px;"><button type="button" class="redazione-btn redazione-btn--secondario" data-azione="menu">&larr; Torna al menu</button></p>`;
   }
@@ -279,7 +290,7 @@
       <p class="breadcrumb"><a href="index.html">Home</a> &rsaquo; <a href="redazione.html">Redazione</a> &rsaquo; Dossier delle modifiche</p>
       <h1>Dossier delle modifiche</h1>
       <p style="color:var(--inchiostro-tenue);max-width:62ch;margin-top:0;">Ogni atto può avere più dossier (per esempio uno per ogni riforma o versione). I lettori scelgono quale consultare da un elenco ordinato per data.</p>
-      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo o categoria&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
+      <input type="text" id="redazione-filtro" placeholder="Filtra per titolo, categoria o tag&hellip;" style="width:100%; max-width:420px; padding:10px 14px; border:1px solid var(--bordo); border-radius:var(--radius); font-family:var(--font-chrome); margin-bottom:16px;" />
       <div id="redazione-elenco-carica">${righe || "<p>Nessun atto presente.</p>"}</div>
       <p style="margin-top:20px;"><button type="button" class="redazione-btn redazione-btn--secondario" data-azione="menu">&larr; Torna al menu</button></p>`;
   }
@@ -570,6 +581,14 @@
           <textarea id="f-sommario" rows="2">${atto ? escapeHtml(atto.sommario) : ""}</textarea>
         </div>
         <div class="redazione-campo">
+          <label for="f-tag">Tag (facoltativi)</label>
+          <input type="text" id="f-tag" value="${atto ? escapeHtml(elencoTag(atto.tag).join(" ")) : ""}"
+                 placeholder="es. #lavoro #ambiente (separati da spazio o virgola)" autocomplete="off" />
+          <small style="color:var(--inchiostro-tenue);font-size:.78rem;">
+            Parole chiave per ritrovare l'atto: compaiono nell'elenco e nella ricerca. Il # si aggiunge da solo.
+          </small>
+        </div>
+        <div class="redazione-campo">
           <label for="f-immagine">Immagine dell'atto (facoltativa)</label>
           <input type="text" id="f-immagine" value="${atto ? escapeHtml(atto.immagine || "") : ""}"
                  placeholder="link https://... oppure percorso nella repo, es. immagini/stemma.png" autocomplete="off" />
@@ -648,6 +667,7 @@
       promulgatoDa: document.getElementById("f-promulgato").value.trim(),
       stato: document.getElementById("f-stato").value,
       sommario: document.getElementById("f-sommario").value.trim(),
+      ...(elencoTag(document.getElementById("f-tag").value).length ? { tag: elencoTag(document.getElementById("f-tag").value) } : {}),   // tag (come in EWS); vuoti = non salvati
       immagine: urlImmagineSicuro(document.getElementById("f-immagine").value),
       didascalia: document.getElementById("f-didascalia").value.trim(),
       luogo: document.getElementById("f-luogo").value || "",
