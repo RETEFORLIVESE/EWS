@@ -1204,10 +1204,15 @@ const creaRedazione = function (box) {
   ].join('\n'), guida);
   var attesa;
   function anteprima() {
-    vista.textContent = '';
+    vista.textContent = ''; vista.__item = null;
     if (!cur) return;
     try {
       var x = cur.tipo === 'atto' ? R.mdToAtto(testo.value, null) : R.mdToDossier(testo.value, null);
+      var orig = cur.foto ? JSON.parse(cur.foto) : {}, padre = cur.tipo === 'dossier' ? lista.filter(function (q) { return q.id === cur.id; })[0] : null;
+      vista.__item = Object.assign({}, padre, orig);
+      ['titolo', 'sottotitolo', 'categoria', 'numero', 'anno'].forEach(function (k) { if (x[k]) vista.__item[k] = x[k]; });
+      if (cur.tipo === 'dossier') vista.__item.categoria = 'Dossier';
+      vista.__item.copertina = orig.copertina;
       el('h2', x.titolo || '(senza titolo)', vista);
       el('p', x.sommario || x.sottotitolo || x.presentazione || '', vista);
       (x.articoli || []).forEach(function (a) {

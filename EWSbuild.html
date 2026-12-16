@@ -334,14 +334,14 @@ function PVW(A){
   d.classList.add('on');document.body.style.overflow='hidden';d.scrollTop=0;
   b.innerHTML=hdr(o)+'<p class="pvm">Carico…</p>';
   try{const j=await raw(url(o,A)),a=arr(j).find(x=>idOf(x)===String(o.id));
-   b.innerHTML=a?rend(a,o,A):hdr(o)+`<h1>Documento non trovato</h1><p>Nel file «${E(o.u||o.f||'atti.json')}» non c'è nessun elemento con id «${E(o.id)}».</p>`}
+   b.innerHTML=a?rend(a,o,A):hdr(o)+`<h1>Documento non trovato</h1><p>Nel file «${E(o.u||o.f||'atti.json')}» non c'è nessun elemento con id «${E(o.id)}».</p>`;b.__cop=PVW.cop(a)}
   catch(x){b.innerHTML=hdr(o)+`<p class="pvm">Impossibile leggere il documento (${E(x.message)}).</p>`}
  };
  PVW.page=async(m,id,lg)=>{
   const A=AA(),o={id,src:lg.src||'NORMATIVA',f:lg.f||'',u:lg.u||''},bk=crumbH(lg,'leggi e atti');
   m.innerHTML='<div class="pvq">'+bk+'<p class="pvm">Carico…</p></div>';
   try{const j=await raw(url(o,A)),a=arr(j).find(x=>idOf(x)===String(id));
-   m.innerHTML='<div class="pvq">'+bk+(a?rend(a,o,A,1):`<h1>Atto non trovato</h1><p>Nessun elemento con id «${E(id)}».</p>`)+'</div>'}
+   m.innerHTML='<div class="pvq">'+bk+(a?rend(a,o,A,1):`<h1>Atto non trovato</h1><p>Nessun elemento con id «${E(id)}».</p>`)+'</div>';m.firstChild.__cop=PVW.cop(a)}
   catch(x){m.innerHTML='<div class="pvq">'+bk+`<p class="pvm">Impossibile leggere il documento (${E(x.message)}).</p></div>`}
  };
 
@@ -354,7 +354,7 @@ function PVW(A){
   set('back',lg.back?'<p class="pvm"><a href="#'+E(lg.back)+'">\u2190 torna all\u2019elenco</a></p>':'');set('crumb',crumbH(lg,'leggi e atti'));
   set('stampa','<p class="pvm"><a href="#" data-pvp="1">\u2399 stampa</a></p>');
   try{const j=await raw(url(o,A)),a=arr(j).find(x=>idOf(x)===String(id));
-   if(!a){['meta','avviso','pdf','bottone','img','sommario','indice','testo','pronunce'].forEach(k=>set(k,''));set('titolo','<h1>Atto non trovato</h1><p>Nessun elemento con id \u00ab'+E(id)+'\u00bb.</p>');return}
+   m.firstChild.__cop=PVW.cop(a);if(!a){['meta','avviso','pdf','bottone','img','sommario','indice','testo','pronunce'].forEach(k=>set(k,''));set('titolo','<h1>Atto non trovato</h1><p>Nessun elemento con id \u00ab'+E(id)+'\u00bb.</p>');return}
    const p=parts(a,o,A);
    els.filter(e=>e.dataset.atto==='titolo').forEach(e=>{const l=/^h[1-3]$/.test(e.dataset.lv||'')?e.dataset.lv:'h1';e.innerHTML='<'+l+'>'+E(p.ti)+'</'+l+'>'});
    set('meta',`<div class="pvm">${a.categoria?`<span class="pvg">${E(a.categoria)}</span>`:''}${a.stato?`<span class="pvg${a.stato==='vigente'?'':' x'}">${E(a.stato)}</span>`:''}${p.meta}</div>`);
@@ -414,7 +414,7 @@ function PVW(A){
  PVW.exp=(L,tipo)=>{if(tipo!=='pronunce'&&tipo!=='dossier')return L;const o=[];
   L.forEach(a=>{const og={};Object.keys(a).forEach(k=>{if(/organ|ente|^tags?$/i.test(k))og[k]=a[k]});
    if(tipo==='pronunce')(a.pronunce||[]).forEach(p=>o.push({...og,__k:'sentenza',id:p.id,categoria:p.tipo||'pronuncia',stato:'',luogo:a.titolo||idOf(a),luogoId:a.luogo||'',titolo:(p.numero&&p.anno?'Sentenza n. '+p.numero+'/'+p.anno+' \u2013 ':'')+(p.oggetto||''),numero:p.numero,anno:p.anno,dataEmanazione:p.data,promulgatoDa:p.firmataDa,sommario:p.effetto||'',articoli:[{rubrica:[p.motivazione,p.dispositivo].join(' ')}]}));
-   else{const DL=dsl(a);DL.forEach(d=>o.push({...og,__k:'dossier',id:idOf(a)+(DL.length>1&&d.id?'~'+d.id:''),categoria:'Dossier',stato:'',luogo:a.titolo||idOf(a),luogoId:a.luogo||'',titolo:d.titolo||a.titolo,dataEmanazione:d.data,promulgatoDa:d.ente||'',sommario:d.sottotitolo||'',articoli:[{rubrica:d.presentazione||''}]}))}});
+   else{const DL=dsl(a);DL.forEach(d=>o.push({...og,__k:'dossier',id:idOf(a)+(DL.length>1&&d.id?'~'+d.id:''),categoria:'Dossier',stato:'',luogo:a.titolo||idOf(a),luogoId:a.luogo||'',copertina:d.copertina,sottotitolo:d.sottotitolo,numero:a.numero,anno:a.anno,titolo:d.titolo||a.titolo,dataEmanazione:d.data,promulgatoDa:d.ente||'',sommario:d.sottotitolo||'',articoli:[{rubrica:d.presentazione||''}]}))}});
   return o};
  PVW.tplS=async(m,id,lg,TP)=>{
   const A=AA(),o={id,src:lg.src||'NORMATIVA',f:lg.f||'',u:lg.u||''},F=mk(m,TP,'sent'),set=F.set,each=F.each;
@@ -443,7 +443,7 @@ function PVW(A){
   set('stampa','<p class="pvm"><a href="#" data-pvp="1">\u2399 stampa</a></p>');
   try{const j=await raw(url(o,A)),r=dos(j,id);
    if(!r){['meta','atto','presentazione','iter','indice','testo','sezioni','glossario','bottone'].forEach(k=>set(k,''));set('titolo','<h1>Dossier non trovato</h1><p>Nessun dossier per l\u2019atto \u00ab'+E(id)+'\u00bb.</p>');return}
-   const {a,d,L}=r,te=els.find(e=>g(e)==='testo'),solo=!!te&&te.dataset.solo==='1',AR=(d.articoli||[]).map((x,i)=>({x,i,rows:x.tipo==='titolo'?null:rowsD(x)}));
+   const {a,d,L}=r;m.firstChild.__cop=PVW.cop(Object.assign({},a,d,{categoria:'Dossier',copertina:d.copertina}));const te=els.find(e=>g(e)==='testo'),solo=!!te&&te.dataset.solo==='1',AR=(d.articoli||[]).map((x,i)=>({x,i,rows:x.tipo==='titolo'?null:rowsD(x)}));
    const vis=AR.filter(q=>!solo||(q.rows&&chg(q.rows,null,null)));
    each('titolo',e=>{const l=/^h[1-3]$/.test(e.dataset.lv||'')?e.dataset.lv:'h1';return '<'+l+'>'+E(d.titolo||a.titolo)+'</'+l+'>'+(d.sottotitolo?'<p class="pvsub">'+E(d.sottotitolo)+'</p>':'')});
    set('meta','<div class="pvm">'+bg('Dossier')+bg(d.ente)+[d.data,d.pubblicazione].filter(Boolean).map(E).join(' \u00b7 ')+(L.length>1?' \u00b7 '+L.map(x=>'<a href="#dossier-'+E(idOf(a))+(x.id?'~'+E(x.id):'')+'">'+E(x.titolo||x.id||'dossier')+'</a>').join(' | '):'')+'</div>');
@@ -525,7 +525,7 @@ function PVW(A){
  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-pvx]'))close()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  /* ⎙ Stampa → PDF vero (jsPDF caricato al primo uso): intestazione con logo e nome del sito, piè di pagina con indirizzo e numero pagina. Se non riesce, ripiega sulla stampa del browser */
- PVW.pdf=async(root,btn,nc)=>{
+ PVW.pdf=async(root,btn,nc,cover)=>{
   const lab=btn?btn.textContent:'';
   try{
    if(btn)btn.textContent='… preparo il PDF';
@@ -559,9 +559,25 @@ function PVW(A){
        d.L.forEach((l,i)=>l.forEach(([p,px,pw,f])=>{const tx=x+4+px,ty=y+3+fs+i*lh;doc.setTextColor(f==='d'?'#a11d1d':f==='i'?'#14652a':'#000000');doc.text(p,tx,ty);if(f){const ly=f==='d'?ty-fs*.3:ty+1.5;doc.setDrawColor(f==='d'?'#a11d1d':'#14652a');doc.line(tx,ly,tx+pw,ly)}}));x+=d.w}
       doc.setTextColor('#000000');y+=H1}y+=8},
    blk=(n,ind)=>{const g=n.tagName;if(g==='TABLE'&&n.classList.contains('pvcf'))return tblD(n,ind);if(g==='H1'){para(norm(inl(n)),{fs:19,b:1,before:4,after:6,ind:0,c:1,t:1});rule(1.2,'#444444')}else if(g==='H2')para(norm(inl(n)),{fs:14,b:1,before:10,after:5,ind:0,c:1});else if(g==='H3')para(norm(inl(n)),{fs:12,b:1,before:8,after:4,ind:0,c:1});else if(/^H[4-6]$/.test(g))para(norm(inl(n)),{fs:11,b:1,i:1,before:6,after:3,ind:0,c:1});else if(g==='UL'||g==='OL'){let i=0;const lt=(()=>{try{return getComputedStyle(n).listStyleType||''}catch(e){return ''}})(),bi=ind+(n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('pva')?22:0);[...n.children].forEach(c=>{if(c.tagName==='LI'&&!skip(c)){i++;li(c,bi,g==='OL'?(/^(lower|upper)-(alpha|latin)$/.test(lt)?String.fromCharCode((/^upper/.test(lt)?64:96)+(i>26?26:i))+')':i+'.'):'-')}});y+=4}else if(g==='TABLE')tbl(n,ind);else if(g==='HR')rule(.5);else if(g==='PRE')para(n.textContent.replace(/\s+$/,''),{fs:8.5,mono:1,ind});else if(g==='BLOCKQUOTE')walk(n,ind+18);else walk(n,ind)};
+   /* copertina disegnata dell'atto (campo «copertina» del JSON, misure in mm su A4) */
+   if(cover){const C=cover.c,x=cover.x,K=72/25.4,
+    img=src=>new Promise(ok=>{if(!src)return ok(null);const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src=/^https?:|^data:/i.test(src)?src:new URL(src,location.href).href}),
+    dt0=String(x.dataEmanazione||x.data||'').replace(/^(\d{4})-(\d\d)-(\d\d).*/,'$3/$2/$1'),
+    V={titolo:x.titolo,sottotitolo:x.sottotitolo,categoria:x.categoria,numero:x.numero,anno:x.anno,data:dt0,ente:x.ente||x.promulgatoDa};
+    doc.setFillColor(C.sfondo||'#ffffff');doc.rect(0,0,W,H,'F');
+    const bg=await img(C.immagineSfondo);if(bg)doc.addImage(bg.d,'PNG',0,0,W,H);
+    for(const e of C.elementi||[]){const X=(+e.x||0)*K,Y=(+e.y||0)*K,w=(+e.w||0)*K,h=(+e.h||0)*K;
+     if(e.tipo==='rettangolo'){const f=e.pieno,b=+e.spessore>0;if(f)doc.setFillColor(e.riempimento||'#000000');if(b){doc.setDrawColor(e.bordo||'#000000');doc.setLineWidth(+e.spessore)}if(f||b)doc.rect(X,Y,w,h,f&&b?'FD':f?'F':'S')}
+     else if(e.tipo==='linea'){doc.setDrawColor(e.colore||'#000000');doc.setLineWidth(+e.spessore||1);doc.line(X,Y,(+e.x2||0)*K,(+e.y2||0)*K)}
+     else if(e.tipo==='testo'){const t=String(e.testo||'').replace(/\{(\w+)\}/g,(m,k)=>k in V?(V[k]==null?'':V[k]):m),fs=+e.size||12,al=e.align||'left';
+      doc.setFont(e.font||'helvetica',e.stile||'normal');doc.setFontSize(fs);doc.setTextColor(e.colore||'#000000');
+      doc.splitTextToSize(clean(t),w||W-X).forEach((l,i)=>doc.text(l,al==='center'?X+w/2:al==='right'?X+w:X,Y+fs+i*fs*1.2,{align:al}))}
+     else if(e.tipo==='immagine'){const p=await img(e.src);if(p){let iw=w,ih=h;if(e.adatta==='contieni'){const k=Math.min(w/p.w,h/p.h);iw=p.w*k;ih=p.h*k}doc.addImage(p.d,'PNG',X+(w-iw)/2,Y+(h-ih)/2,iw,ih)}}}
+    const F=C.cornice;if(F&&F.attiva){const m=(+F.margine||0)*K;doc.setDrawColor(F.colore||'#000000');doc.setLineWidth(+F.spessore||1);doc.rect(m,m,W-2*m,H-2*m,'S')}
+    doc.setTextColor('#000000');doc.addPage();y=MT;top=MT}
    walk(root,0);
    const dt=new Date().toLocaleDateString('it-IT'),bar=((getComputedStyle(document.documentElement).getPropertyValue('--bar')||'').trim()),col=/^#[0-9a-f]{6}$/i.test(bar)?bar:'#555555',N=doc.getNumberOfPages(),url=clean(location.href.split('#')[0]+(location.hash||''));
-   for(let i=1;i<=N;i++){doc.setPage(i);let x=ML;if(logo){const h=36,w=Math.min(150,h*logo.w/logo.h);try{doc.addImage(logo.d,'PNG',x,28,w,w*logo.h/logo.w>h?h:w*logo.h/logo.w);x+=w+10}catch(e){}}
+   for(let i=cover&&cover.c.nascondiBarra?2:1;i<=N;i++){doc.setPage(i);let x=ML;if(logo){const h=36,w=Math.min(150,h*logo.w/logo.h);try{doc.addImage(logo.d,'PNG',x,28,w,w*logo.h/logo.w>h?h:w*logo.h/logo.w);x+=w+10}catch(e){}}
     doc.setFont('times','bold');doc.setFontSize(16);doc.setTextColor('#222222');doc.text(doc.splitTextToSize(clean(nm),CW-(x-ML)-110)[0]||'',x,52);
     doc.setFont('times','normal');doc.setFontSize(8.5);doc.setTextColor('#666666');doc.text(dt,W-ML,52,{align:'right'});
     doc.setDrawColor(col);doc.setLineWidth(1.5);doc.line(ML,72,W-ML,72);
@@ -571,11 +587,12 @@ function PVW(A){
   }catch(x){console.warn('PDF:',x);print()}
   finally{if(btn)btn.textContent=lab}
  };
+ PVW.cop=x=>{const c=x&&x.copertina;return c&&typeof c==='object'&&c.attiva&&c.modo!=='nessuna'?{c,x}:null};
  /* finestrella di scelta: PDF a colonna intera o su 2 colonne */
- PVW.pdfAsk=(root,btn)=>{const old=document.getElementById('pvq2');if(old)old.remove();const d=document.createElement('div');d.id='pvq2';d.setAttribute('style','position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px');
+ PVW.pdfAsk=(root,btn)=>{let cp=null;for(let n=root;n&&!cp;n=n.parentElement)cp=n.__cop||PVW.cop(n.__item);const old=document.getElementById('pvq2');if(old)old.remove();const d=document.createElement('div');d.id='pvq2';d.setAttribute('style','position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px');
   const bs='flex:1;min-width:120px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px;border:1px solid var(--bar,#7d7a48);background:var(--box,#f6f7ee);color:var(--ink,#222);font:inherit;font-size:13px;cursor:pointer',ic=n=>'<span style="display:flex;gap:4px">'+Array.from({length:n},()=>'<i style="display:block;width:'+(n>1?18:40)+'px;height:46px;border:1px solid var(--bar,#7d7a48);background:var(--pg,#fff)"></i>').join('')+'</span>';
-  d.innerHTML='<div style="background:var(--pg,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);box-shadow:0 8px 30px rgba(0,0,0,.4);padding:16px 18px;max-width:380px;width:100%;font-family:var(--ff,Verdana,Geneva,sans-serif);font-size:14px"><b style="display:block;margin-bottom:10px">Scarica il PDF</b><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-nc="1" style="'+bs+'">'+ic(1)+'Colonna intera</button><button type="button" data-nc="2" style="'+bs+'">'+ic(2)+'Due colonne</button></div><div style="text-align:right;margin-top:10px"><button type="button" data-nc="0" style="font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line,#ccc);background:var(--pg,#fff);color:var(--ink,#222);cursor:pointer">Annulla</button></div></div>';
-  d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nc]');if(!b&&e.target!==d)return;d.remove();const n=b?+b.dataset.nc:0;if(n)PVW.pdf(root,btn,n)});
+  d.innerHTML='<div style="background:var(--pg,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);box-shadow:0 8px 30px rgba(0,0,0,.4);padding:16px 18px;max-width:380px;width:100%;font-family:var(--ff,Verdana,Geneva,sans-serif);font-size:14px"><b style="display:block;margin-bottom:10px">Scarica il PDF</b><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" data-nc="1" style="'+bs+'">'+ic(1)+'Colonna intera</button><button type="button" data-nc="2" style="'+bs+'">'+ic(2)+'Due colonne</button></div><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="pvq2cop"'+(cp?'':' disabled')+'> Aggiungi la copertina dell\'atto'+(cp?'':' (non presente)')+'</label><div style="text-align:right;margin-top:10px"><button type="button" data-nc="0" style="font:inherit;font-size:12px;padding:4px 10px;border:1px solid var(--line,#ccc);background:var(--pg,#fff);color:var(--ink,#222);cursor:pointer">Annulla</button></div></div>';
+  d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nc]');if(!b&&e.target!==d)return;const c=d.querySelector('#pvq2cop').checked?cp:null;d.remove();const n=b?+b.dataset.nc:0;if(n)PVW.pdf(root,btn,n,c)});
   document.body.appendChild(d)};
  document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;const a=t.closest('[data-pv]');if(a){e.preventDefault();PVW.open({id:a.dataset.pv,src:a.dataset.src,f:a.dataset.pf,u:a.dataset.pu,h:a.dataset.ph});return}
   const g=t.closest('[data-pvgo]');if(g){e.preventDefault();const x=document.getElementById(g.dataset.pvgo);if(x)x.scrollIntoView({behavior:'smooth',block:'start'});return}
