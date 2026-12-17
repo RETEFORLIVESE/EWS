@@ -3,9 +3,13 @@
   let categoriaAttiva = new URLSearchParams(window.location.search).get("categoria") || "Tutti";
   let testoRicerca = "";
 
-  // Scala virtuale del foglio A4: 2px per millimetro (210x297mm -> 420x594px)
-  const MM = 2;
-  const PT_TO_PX = (25.4 / 72) * MM;
+  // Stesse misure A4 di pdf-export.js (210x297 mm, 1 pt = 0.3528 mm),
+  // renderizzate a 5 px/mm (1050x1485 px) così i font piccoli non vengono alterati dal browser
+  // prima della riduzione in scala CSS.
+  const PW = 210;
+  const PH = 297;
+  const PT_MM = 0.3528;
+  const PX_MM = 5;
 
   const escHtml = t => (t == null ? "" : String(t)).replace(/[&<>"']/g,
     c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,10 +24,21 @@
 
   function coloreSicuro(valore, fallback) {
     const c = (valore || "").toString().trim();
-    if (/^#[0-9a-fA-F]{3,8}$/.test(c) || /^(rgb|hsl)a?\([\d\s.,%+-]+\)$/.test(c) || /^[a-zA-Z]{3,20}$/.test(c)) {
-      return c;
-    }
+    if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})\$/i.test(c)) return c;
     return fallback;
+  }
+
+  function num(v, d) {
+    const n = parseFloat(v);
+    return isFinite(n) ? n : d;
+  }
+
+  function htmlInTesto(html) {
+    const src = (html == null ? "" : String(html))
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|tr)>/gi, "\n");
+    const t = new DOMParser().parseFromString(src, "text/html").body.textContent || "";
+    return t.replace(/\u00a0/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   function haCopertinaPersonalizzata(atto) {
@@ -36,8 +51,8 @@
     return haSfondoImg || haElementi;
   }
 
-  function risolviSegnaposto(testo, atto) {
-    const valori = {
+  function varsAtto(atto) {
+    return {
       titolo: atto.titolo || "",
       sottotitolo: atto.sommario || "",
       numero: atto.numero || "",
@@ -47,74 +62,68 @@
       ente: atto.promulgatoDa || "",
       atto: atto.titolo || ""
     };
-    return String(testo || "").replace(/\{(titolo|sottotitolo|numero|anno|data|categoria|ente|atto)\}/g,
-      (_, chiave) => valori[chiave]);
+  }
+
+  function sost(testo, vars) {
+    return (testo == null ? "" : String(testo)).replace(/\{(\w+)\}/g,
+      (_, k) => (vars && vars[k] != null ? vars[k] : ""));
   }
 
   function fontCss(nome) {
-    const f = (nome || "helvetica").toLowerCase();
-    if (f === "times" || f === "serif") return '"Times New Roman", "Source Serif 4", Georgia, serif';
-    if (f === "courier" || f === "mono") return '"Courier New", Courier, monospace';
-    return 'Helvetica, Arial, "Titillium Web", sans-serif';
+    if (nome === "times") return '"Times New Roman", "Source Serif 4", Georgia, serif';
+    if (nome === "courier") return '"Courier New", Courier, monospace';
+    return 'Helvetica, Arial, sans-serif';
   }
 
-  function renderElementoCopertina(el, atto) {
+  function renderElementoCopertina(el, vars) {
     if (!el || typeof el !== "object") return "";
-    const tipo = el.tipo;
+    const x = num(el.x, 0);
+    const yy = num(el.y, 0);
 
-    if (tipo === "rettangolo") {
-      const x = (Number(el.x) || 0) * MM;
-      const y = (Number(el.y) || 0) * MM;
-      const w = (Number(el.w) || 0) * MM;
-      const h = (Number(el.h) || 0) * MM;
-      const bg = el.pieno ? coloreSicuro(el.riempimento, "transparent") : "transparent";
-      const sp = (Number(el.spessore) || 0) * MM;
-      const bordo = sp > 0 ? `${sp}px solid ${coloreSicuro(el.bordo, "#000000")}` : "none";
-      return `<div class="copertina-el" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${bg};border:${bordo};"></div>`;
-    }
-
-    if (tipo === "linea") {
-      const x1 = Number(el.x) || 0;
-      const y1 = Number(el.y) || 0;
-      const x2 = Number(el.x2) || 0;
-      const y2 = Number(el.y2) || 0;
-      const sp = Number(el.spessore) || 0.5;
+    if (el.tipo === "testo") {
+      const size = Math.min(120, Math.max(4, num(el.size, 14)));
+      const w = Math.max(10, num(el.w, PW - x - 20));
+      const font = ["helvetica", "times", "courier"].includes(el.font) ? el.font : "helvetica";
+      const stile = ["normal", "bold", "italic", "bolditalic"].includes(el.stile) ? el.stile : "normal";
+      const align = ["left", "center", "right"].includes(el.align) ? el.align : "left";
       const col = coloreSicuro(el.colore, "#000000");
-      return `<svg class="copertina-linea" viewBox="0 0 210 297" preserveAspectRatio="none">
-        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sp}" />
-      </svg>`;
+      const weight = stile.includes("bold") ? "700" : "400";
+      const fStyle = stile.includes("italic") ? "italic" : "normal";
+      const sizePx = size * PT_MM * PX_MM;
+      const contenuto = escHtml(htmlInTesto(sost(el.testo, vars)));
+      return `<div class="copertina-el copertina-testo" style="left:${x * PX_MM}px;top:${yy * PX_MM}px;width:${w * PX_MM}px;font-size:${sizePx.toFixed(2)}px;line-height:1.25;color:${col};font-family:${fontCss(font)};font-weight:${weight};font-style:${fStyle};text-align:${align};">${contenuto}</div>`;
     }
 
-    if (tipo === "immagine") {
-      const src = urlImmagineSicuro(el.src);
-      if (!src) return "";
-      const x = (Number(el.x) || 0) * MM;
-      const y = (Number(el.y) || 0) * MM;
-      const w = (Number(el.w) || 0) * MM;
-      const h = (Number(el.h) || 0) * MM;
-      const adatta = (el.adatta || "contieni").toLowerCase();
-      const fit = adatta === "copri" || adatta === "cover"
-        ? "cover"
-        : adatta === "stira" || adatta === "riempi" || adatta === "fill"
-          ? "fill"
-          : "contain";
-      return `<img class="copertina-el" src="${escHtml(src)}" alt="" loading="lazy"
-        style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;object-fit:${fit};"
+    if (el.tipo === "immagine") {
+      const w = Math.max(1, num(el.w, 60));
+      const h = Math.max(1, num(el.h, 60));
+      const url = urlImmagineSicuro(sost(el.src, vars));
+      if (!url) return "";
+      const fit = el.adatta === "riempi" ? "cover" : "contain";
+      return `<img class="copertina-el" src="${escHtml(url)}" alt="" loading="lazy"
+        style="left:${x * PX_MM}px;top:${yy * PX_MM}px;width:${w * PX_MM}px;height:${h * PX_MM}px;object-fit:${fit};object-position:center;"
         onerror="this.style.display='none'">`;
     }
 
-    if (tipo === "testo") {
-      const x = (Number(el.x) || 0) * MM;
-      const sizePx = (Number(el.size) || 12) * PT_TO_PX;
-      const y = (Number(el.y) || 0) * MM - sizePx * 0.85;
-      const w = (Number(el.w) || 150) * MM;
-      const col = coloreSicuro(el.colore, "#000000");
-      const stile = (el.stile || "normal").toLowerCase();
-      const weight = stile.includes("bold") ? "700" : "400";
-      const fStyle = stile.includes("italic") || stile.includes("oblique") ? "italic" : "normal";
-      const align = ["left", "center", "right"].includes(el.align) ? el.align : "left";
-      const contenuto = escHtml(risolviSegnaposto(el.testo, atto));
-      return `<div class="copertina-el copertina-testo" style="left:${x}px;top:${y}px;width:${w}px;font-size:${sizePx.toFixed(2)}px;color:${col};font-family:${fontCss(el.font)};font-weight:${weight};font-style:${fStyle};text-align:${align};">${contenuto}</div>`;
+    if (el.tipo === "rettangolo") {
+      const w = num(el.w, 0);
+      const h = num(el.h, 0);
+      const sp = num(el.spessore, 0);
+      const pieno = el.pieno !== false && el.pieno !== "false";
+      if (!pieno && sp <= 0) return "";
+      const bg = pieno ? coloreSicuro(el.riempimento, "#0b3d6e") : "transparent";
+      const bordo = sp > 0 ? `${(sp * PX_MM).toFixed(2)}px solid ${coloreSicuro(el.bordo, "#000000")}` : "none";
+      return `<div class="copertina-el" style="left:${x * PX_MM}px;top:${yy * PX_MM}px;width:${w * PX_MM}px;height:${h * PX_MM}px;background:${bg};border:${bordo};"></div>`;
+    }
+
+    if (el.tipo === "linea") {
+      const col = coloreSicuro(el.colore, "#c9a227");
+      const sp = Math.max(0.1, num(el.spessore, 1));
+      const x2 = num(el.x2, x);
+      const y2 = num(el.y2, yy);
+      return `<svg class="copertina-linea" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="none">
+        <line x1="${x}" y1="${yy}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${sp}" />
+      </svg>`;
     }
 
     return "";
@@ -123,107 +132,44 @@
   function renderCopertina(atto) {
     if (!haCopertinaPersonalizzata(atto)) return "";
     const cop = atto.copertina;
+    const vars = varsAtto(atto);
     const bg = coloreSicuro(cop.sfondo, "#ffffff");
     const imgSfondo = urlImmagineSicuro(cop.immagineSfondo);
     const elementi = Array.isArray(cop.elementi) ? cop.elementi : [];
-    const corniceAttiva = Boolean(cop.cornice && cop.cornice.attiva);
+    const co = cop.cornice;
+    const corniceAttiva = Boolean(co && co.attiva);
 
-    // Sola immagine di copertina (senza elementi o cornice sopra)
+    // Sola immagine di copertina a pagina piena (stesso ritaglio A4 di pdf-export.js)
     if (imgSfondo && !elementi.length && !corniceAttiva) {
       return `
-        <div class="scheda-atto__copertina scheda-atto__copertina--img" aria-hidden="true" style="background:${bg};">
+        <div class="scheda-atto__copertina" aria-hidden="true" style="background:${bg};">
           <img class="copertina-solo-img" src="${escHtml(imgSfondo)}" alt="" loading="lazy"
                onerror="var c=this.closest('.scheda-atto');this.closest('.scheda-atto__copertina').remove();if(c)c.classList.remove('scheda-atto--con-copertina');">
         </div>`;
-    }
-
-    let htmlCornice = "";
-    if (corniceAttiva) {
-      const m = (Number(cop.cornice.margine) || 10) * MM;
-      const sp = (Number(cop.cornice.spessore) || 1) * MM;
-      const col = coloreSicuro(cop.cornice.colore, "#0b3d6e");
-      htmlCornice = `<div class="copertina-el" style="left:${m}px;top:${m}px;width:${420 - m * 2}px;height:${594 - m * 2}px;border:${sp}px solid ${col};"></div>`;
     }
 
     const htmlSfondoImg = imgSfondo
       ? `<img class="copertina-sfondo-img" src="${escHtml(imgSfondo)}" alt="" loading="lazy" onerror="this.style.display='none'">`
       : "";
 
-    const htmlElementi = elementi.map(el => renderElementoCopertina(el, atto)).join("");
+    const htmlElementi = elementi.map(el => renderElementoCopertina(el, vars)).join("");
+
+    let htmlCornice = "";
+    if (corniceAttiva) {
+      const m = Math.max(0, num(co.margine, 10));
+      const sp = Math.max(0.1, num(co.spessore, 1));
+      const col = coloreSicuro(co.colore, "#0b3d6e");
+      htmlCornice = `<div class="copertina-el" style="left:${m * PX_MM}px;top:${m * PX_MM}px;width:${(PW - 2 * m) * PX_MM}px;height:${(PH - 2 * m) * PX_MM}px;border:${(sp * PX_MM).toFixed(2)}px solid ${col};"></div>`;
+    }
 
     return `
-      <div class="scheda-atto__copertina scheda-atto__copertina--foglio" aria-hidden="true">
+      <div class="scheda-atto__copertina" aria-hidden="true">
         <div class="copertina-foglio" style="background:${bg};">
           ${htmlSfondoImg}
-          ${htmlCornice}
           ${htmlElementi}
+          ${htmlCornice}
         </div>
       </div>`;
-  }
-
-  // Adatta ogni copertina così che il suo lato più lungo sia leggermente più corto del pannello
-  // (pari all'altezza di .scheda-atto__corpo, lasciando il padding verticale del pannello come respiro)
-  function ridimensionaCard(card) {
-    const box = card.querySelector(".scheda-atto__copertina");
-    const corpo = card.querySelector(".scheda-atto__corpo");
-    if (!box || !corpo) return;
-
-    const corpoH = corpo.getBoundingClientRect().height;
-    if (!corpoH) return;
-
-    const targetLato = Math.max(84, Math.floor(corpoH));
-    const maxW = Math.max(72, Math.floor(card.clientWidth * 0.28));
-
-    if (box.classList.contains("scheda-atto__copertina--img")) {
-      const img = box.querySelector(".copertina-solo-img");
-      const nw = img && img.naturalWidth ? img.naturalWidth : 210;
-      const nh = img && img.naturalHeight ? img.naturalHeight : 297;
-
-      let w, h;
-      if (nh >= nw) {
-        h = targetLato;
-        w = h * (nw / nh);
-      } else {
-        w = targetLato;
-        h = w * (nh / nw);
-      }
-      if (w > maxW) {
-        const k = maxW / w;
-        w *= k;
-        h *= k;
-      }
-
-      box.style.width = Math.round(w) + "px";
-      box.style.height = Math.round(h) + "px";
-      return;
-    }
-
-    // Copertina costruita in formato A4 (420x594)
-    let h = targetLato;
-    let w = h * (420 / 594);
-    if (w > maxW) {
-      w = maxW;
-      h = w * (594 / 420);
-    }
-    box.style.setProperty("--cover-scale", (h / 594).toFixed(4));
-    box.style.width = Math.round(w) + "px";
-    box.style.height = Math.round(h) + "px";
-  }
-
-  function adattaCopertine() {
-    const cards = document.querySelectorAll("#elenco-root .scheda-atto--con-copertina");
-    cards.forEach(card => {
-      ridimensionaCard(card);
-      const img = card.querySelector(".copertina-solo-img");
-      if (img && !(img.complete && img.naturalWidth > 0)) {
-        img.addEventListener("load", () => {
-          ridimensionaCard(card);
-          requestAnimationFrame(() => ridimensionaCard(card));
-        }, { once: true });
-      }
-    });
-    // Secondo passaggio dopo il reflow del testo
-    requestAnimationFrame(() => cards.forEach(ridimensionaCard));
   }
 
   function categorieDisponibili() {
@@ -290,7 +236,6 @@
     el.innerHTML = r.length === 0
       ? `<div class="nessun-risultato">Nessun atto corrisponde alla ricerca effettuata.</div>`
       : r.map(scheda).join("");
-    adattaCopertine();
   }
 
   function renderStatistiche() {
@@ -323,12 +268,6 @@
     renderStatistiche();
     renderFiltri();
     renderElenco();
-
-    let resizeTimer;
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(adattaCopertine, 100);
-    });
 
     const input = document.getElementById("campo-ricerca");
     document.getElementById("form-ricerca").addEventListener("submit", e => {
