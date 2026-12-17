@@ -106,7 +106,6 @@
     if (tipo === "testo") {
       const x = (Number(el.x) || 0) * MM;
       const sizePx = (Number(el.size) || 12) * PT_TO_PX;
-      // In jsPDF la coordinata y corrisponde alla baseline della prima riga
       const y = (Number(el.y) || 0) * MM - sizePx * 0.85;
       const w = (Number(el.w) || 150) * MM;
       const col = coloreSicuro(el.colore, "#000000");
@@ -129,12 +128,12 @@
     const elementi = Array.isArray(cop.elementi) ? cop.elementi : [];
     const corniceAttiva = Boolean(cop.cornice && cop.cornice.attiva);
 
-    // Caso rapido: sola immagine di copertina a pagina piena (es. CC.png)
+    // Sola immagine di copertina (senza elementi o cornice sopra)
     if (imgSfondo && !elementi.length && !corniceAttiva) {
       return `
-        <div class="scheda-atto__copertina" aria-hidden="true" style="background:${bg};">
+        <div class="scheda-atto__copertina scheda-atto__copertina--img" aria-hidden="true" style="background:${bg};">
           <img class="copertina-solo-img" src="${escHtml(imgSfondo)}" alt="" loading="lazy"
-               onerror="this.closest('.scheda-atto__copertina').style.display='none'">
+               onerror="var c=this.closest('.scheda-atto');this.closest('.scheda-atto__copertina').remove();if(c)c.classList.remove('scheda-atto--con-copertina');">
         </div>`;
     }
 
@@ -153,13 +152,78 @@
     const htmlElementi = elementi.map(el => renderElementoCopertina(el, atto)).join("");
 
     return `
-      <div class="scheda-atto__copertina" aria-hidden="true">
+      <div class="scheda-atto__copertina scheda-atto__copertina--foglio" aria-hidden="true">
         <div class="copertina-foglio" style="background:${bg};">
           ${htmlSfondoImg}
           ${htmlCornice}
           ${htmlElementi}
         </div>
       </div>`;
+  }
+
+  // Adatta ogni copertina così che il suo lato più lungo sia leggermente più corto del pannello
+  // (pari all'altezza di .scheda-atto__corpo, lasciando il padding verticale del pannello come respiro)
+  function ridimensionaCard(card) {
+    const box = card.querySelector(".scheda-atto__copertina");
+    const corpo = card.querySelector(".scheda-atto__corpo");
+    if (!box || !corpo) return;
+
+    const corpoH = corpo.getBoundingClientRect().height;
+    if (!corpoH) return;
+
+    const targetLato = Math.max(84, Math.floor(corpoH));
+    const maxW = Math.max(72, Math.floor(card.clientWidth * 0.28));
+
+    if (box.classList.contains("scheda-atto__copertina--img")) {
+      const img = box.querySelector(".copertina-solo-img");
+      const nw = img && img.naturalWidth ? img.naturalWidth : 210;
+      const nh = img && img.naturalHeight ? img.naturalHeight : 297;
+
+      let w, h;
+      if (nh >= nw) {
+        h = targetLato;
+        w = h * (nw / nh);
+      } else {
+        w = targetLato;
+        h = w * (nh / nw);
+      }
+      if (w > maxW) {
+        const k = maxW / w;
+        w *= k;
+        h *= k;
+      }
+
+      box.style.width = Math.round(w) + "px";
+      box.style.height = Math.round(h) + "px";
+      return;
+    }
+
+    // Copertina costruita in formato A4 (420x594)
+    let h = targetLato;
+    let w = h * (420 / 594);
+    if (w > maxW) {
+      w = maxW;
+      h = w * (594 / 420);
+    }
+    box.style.setProperty("--cover-scale", (h / 594).toFixed(4));
+    box.style.width = Math.round(w) + "px";
+    box.style.height = Math.round(h) + "px";
+  }
+
+  function adattaCopertine() {
+    const cards = document.querySelectorAll("#elenco-root .scheda-atto--con-copertina");
+    cards.forEach(card => {
+      ridimensionaCard(card);
+      const img = card.querySelector(".copertina-solo-img");
+      if (img && !(img.complete && img.naturalWidth > 0)) {
+        img.addEventListener("load", () => {
+          ridimensionaCard(card);
+          requestAnimationFrame(() => ridimensionaCard(card));
+        }, { once: true });
+      }
+    });
+    // Secondo passaggio dopo il reflow del testo
+    requestAnimationFrame(() => cards.forEach(ridimensionaCard));
   }
 
   function categorieDisponibili() {
@@ -191,6 +255,7 @@
 
     return `
       <a class="scheda-atto${classeCopertina}" href="atto.html?id=${encodeURIComponent(atto.id)}">
+        ${copertinaHtml}
         <div class="scheda-atto__corpo">
           <div class="scheda-atto__meta">
             <span class="badge-categoria">${escHtml(atto.categoria)}</span>
@@ -200,7 +265,6 @@
           <h3 class="scheda-atto__titolo">${escHtml(atto.titolo)}</h3>
           <p class="scheda-atto__sommario">${escHtml(atto.sommario)}</p>
         </div>
-        ${copertinaHtml}
       </a>`;
   }
 
@@ -226,6 +290,7 @@
     el.innerHTML = r.length === 0
       ? `<div class="nessun-risultato">Nessun atto corrisponde alla ricerca effettuata.</div>`
       : r.map(scheda).join("");
+    adattaCopertine();
   }
 
   function renderStatistiche() {
@@ -258,6 +323,12 @@
     renderStatistiche();
     renderFiltri();
     renderElenco();
+
+    let resizeTimer;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(adattaCopertine, 100);
+    });
 
     const input = document.getElementById("campo-ricerca");
     document.getElementById("form-ricerca").addEventListener("submit", e => {
