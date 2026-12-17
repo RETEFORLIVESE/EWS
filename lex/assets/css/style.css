@@ -257,3 +257,78 @@ footer{background:var(--blu-900);color:#b9c8d6;padding:34px 0 22px;margin-top:40
 .storia-pronunce{background:#fff;border:1px solid var(--bordo);border-radius:var(--radius);padding:14px 18px;margin:0 0 22px;font-family:var(--font-chrome);font-size:.88rem;}
 .storia-pronunce h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--inchiostro-tenue);margin:0 0 8px;}
 .storia-pronunce ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;}
+
+/* ---- Miniatura copertina A4 nelle schede elenco ---- */
+.scheda-atto--con-copertina{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:22px;
+}
+.scheda-atto__corpo{
+  flex:1 1 auto;
+  min-width:0;
+}
+.scheda-atto__copertina{
+  --cover-scale:0.20; /* 84px × 118.8px (A4) */
+  flex:none;
+  position:relative;
+  width:calc(420px * var(--cover-scale));
+  height:calc(594px * var(--cover-scale));
+  overflow:hidden;
+  border:1px solid var(--bordo);
+  border-radius:3px;
+  background:#fff;
+  box-shadow:0 4px 12px rgba(11,31,56,.16),0 1px 3px rgba(11,31,56,.10);
+  transition:transform .18s,box-shadow .18s;
+}
+.scheda-atto:hover .scheda-atto__copertina{
+  transform:translateY(-2px);
+  box-shadow:0 8px 18px rgba(11,31,56,.22),0 2px 5px rgba(11,31,56,.12);
+}
+.copertina-solo-img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.copertina-foglio{
+  position:absolute;
+  top:0;
+  left:0;
+  width:420px;
+  height:594px;
+  overflow:hidden;
+  transform:scale(var(--cover-scale));
+  transform-origin:top left;
+  pointer-events:none;
+  user-select:none;
+}
+.copertina-sfondo-img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.copertina-el{
+  position:absolute;
+  box-sizing:border-box;
+}
+.copertina-linea{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  overflow:visible;
+}
+.copertina-testo{
+  line-height:1.18;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+
+@media (max-width:600px){
+  .scheda-atto--con-copertina{gap:14px;}
+  .scheda-atto__copertina{--cover-scale:0.15;} /* 63px × 89.1px */
+}
