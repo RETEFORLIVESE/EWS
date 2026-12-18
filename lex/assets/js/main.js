@@ -314,4 +314,4 @@
   }
 
   document.addEventListener("DOMContentLoaded", init);
-})();
+})(); 
