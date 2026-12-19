@@ -665,10 +665,12 @@ const creaRedMD = function () {
   var ITER_COL = [['fase', 'Fase'], ['organo', 'Organo'], ['riferimento', 'Riferimento'], ['data', 'Data'], ['esito', 'Esito'], ['colore', 'Colore']];
 
   // Tag: "lavoro, #Ambiente  trasporti" (o una lista) -> ["#lavoro", "#ambiente", "#trasporti"]
+  var TAG_STRIP;
+  try { TAG_STRIP = new RegExp('[^\\p{L}\\p{N}_-]', 'gu'); } catch (e) { TAG_STRIP = /[^a-z0-9\u00c0-\u024f_-]/g; }
   function tagList(v) {
     var L = Array.isArray(v) ? v : String(v == null ? '' : v).split(/[\s,;]+/), out = [];
     L.forEach(function (t) {
-      var p = String(t == null ? '' : t).trim().replace(/^#+/, '').toLowerCase().replace(/[^\p{L}\p{N}_-]/gu, '');
+      var p = String(t == null ? '' : t).trim().replace(/^#+/, '').toLowerCase().replace(TAG_STRIP, '');
       if (p && out.indexOf('#' + p) < 0) out.push('#' + p);
     });
     return out;
@@ -689,7 +691,7 @@ const creaRedMD = function () {
   var MAPPA = { '\\': '\\', n: '\n', r: '\r', t: '\t', s: ' ', '>': '>', '[': '[', ']': ']', '#': '#', '|': '|', '-': '-' };
   var unesc = function (t) { return S(t).replace(/\\([\\nrts>\[\]#|-])/g, function (m, c) { return MAPPA[c]; }); };
   var esc = function (t) { return S(t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t'); };
-  var escNum = function (t) { return esc(t).replace(/(?<= )-(?= )/g, '\\-'); };   // nel numero un " - " romperebbe la divisione col titolo
+  var escNum = function (t) { return esc(t).replace(/ -(?= )/g, ' \\-'); };   // nel numero un " - " romperebbe la divisione col titolo
   var escEt = function (t) { return esc(t).replace(/\]/g, '\\]'); };
   var escRiga = function (t, lead) {
     var x = esc(t).replace(/>>>/g, '\\>>>');
@@ -1114,9 +1116,12 @@ const creaRedazione = function (box) {
   'use strict';
   
   if (!box) return;
-  var R = window.RedMD, token = sessionStorage.getItem('red_token'), lista = [], cur = null, pulito = '';
+  var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+  var R = window.RedMD, token = ssGet('red_token'), lista = [], cur = null, pulito = '';
   var el = function (tag, testo, padre) { var e = document.createElement(tag); if (testo) e.textContent = testo; if (padre) padre.appendChild(e); return e; };
-  var stile = el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione pre{white-space:pre-wrap}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{text-align:center}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}.ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}.ews-redazione .su{background:#e1f4e1;color:#141}.ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
+  var stile = el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione pre{white-space:pre-wrap}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{text-align:center}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;word-break:break-word;overflow-wrap:break-word;overflow-wrap:anywhere}.ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}.ews-redazione .su{background:#e1f4e1;color:#141}.ews-redazione .msg{white-space:pre-wrap;font-weight:700}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg';
   // ---- organo che scrive (scelto nel blocco del Builder)
   var cfg = box.dataset || {}, org = String(cfg.organo || '').trim().toUpperCase();
@@ -1293,19 +1298,23 @@ const creaRedazione = function (box) {
     chiama().then(function (r) { lista = r.atti; riempi(); if (!testo.value) apri({ tipo: 'atto' }, modello()); }).catch(function (e) { dici(e.message); });
   }
   function entra() {
-    token = null; sessionStorage.removeItem('red_token');
+    token = null; ssDel('red_token');
     accesso.textContent = '';
     var qr = el('div', '', accesso); qr.id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
       window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'normaktiv', scopes: ['profile.basic', 'normaktiv.edit'], onLogin: function (res) {
         chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
-          token = r.token; sessionStorage.setItem('red_token', token); dici(''); carica();
+          token = r.token; ssSet('red_token', token); dici(''); carica();
         }).catch(function (e) { dici(e.message); });
       } });
     };
     if (window.EstjiLogin) return monta();
-    var s = el('script', '', document.head); s.src = '/estji-login.js'; s.onload = monta;
-    s.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+    var q = window.__estjiLoginQ;
+    if (q) { q.push([monta, function () { dici('estji-login.js non trovato sul sito.'); }]); return; }
+    q = window.__estjiLoginQ = [[monta, function () { dici('estji-login.js non trovato sul sito.'); }]];
+    var s = el('script', '', document.head); s.src = '/estji-login.js';
+    s.onload = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[0](); }); };
+    s.onerror = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[1](); }); };
   }
   if (token) carica(); else entra();
 };
@@ -1313,9 +1322,12 @@ const creaRedazione = function (box) {
 const creaRedazioneCorte = function (box) {
   'use strict';
   
-  var R = window.RedMD, token = sessionStorage.getItem('red_token_cc'), atti = [], atto = null, pulito = '';
+  var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+  var R = window.RedMD, token = ssGet('red_token_cc'), atti = [], atto = null, pulito = '';
   var el = function (tag, t, p) { var e = document.createElement(tag); if (t) e.textContent = t; if (p) p.appendChild(e); return e; };
-  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;word-break:break-word;overflow-wrap:break-word;overflow-wrap:anywhere}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
   el('h3', 'Redazione della Corte Costituzionale', editor);
   var cerca = el('input', '', editor); cerca.placeholder = 'Cerca atto…';
@@ -1417,15 +1429,20 @@ const creaRedazioneCorte = function (box) {
     return chiama('?atti=1').then(function (r) { atti = r.atti; riempi(); }).catch(errore);
   }
   function entra() {
-    token = null; sessionStorage.removeItem('red_token_cc'); accesso.textContent = '';
+    token = null; ssDel('red_token_cc'); accesso.textContent = '';
     el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
       window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'corte', scopes: ['profile.basic', 'corte.edit'], onLogin: function (res) {
-        chiama('', { azione: 'login-estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_cc', token); dici(''); return carica(); }).catch(errore);
+        chiama('', { azione: 'login-estji', id_token: res.id_token }).then(function (r) { token = r.token; ssSet('red_token_cc', token); dici(''); return carica(); }).catch(errore);
       } });
     };
     if (window.EstjiLogin) return monta();
-    var sc = el('script', '', document.head); sc.src = '/estji-login.js'; sc.onload = monta; sc.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+    var q = window.__estjiLoginQ;
+    if (q) { q.push([monta, function () { dici('estji-login.js non trovato sul sito.'); }]); return; }
+    q = window.__estjiLoginQ = [[monta, function () { dici('estji-login.js non trovato sul sito.'); }]];
+    var sc = el('script', '', document.head); sc.src = '/estji-login.js';
+    sc.onload = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[0](); }); };
+    sc.onerror = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[1](); }); };
   }
   if (token) carica(); else entra();
 };
@@ -1433,7 +1450,10 @@ const creaRedazioneCorte = function (box) {
 const creaRedazioneCTSU = function (box) {
   'use strict';
   var R = window.RedMD, cfg = box.dataset, CCP = cfg.ist === 'CCP';
-  var token = sessionStorage.getItem('red_token_ctsu'), lista = [], cur = null, pulito = '';
+  var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+  var token = ssGet('red_token_ctsu'), lista = [], cur = null, pulito = '';
   var COMUNI = ['id', 'titolo', 'categoria', 'stato', 'organo_responsabile', 'luogo'];
   var CAMPI = COMUNI.concat(CCP ? ['ambito', 'periodo_validita', 'data_approvazione', 'risorse_totali'] : ['responsabile', 'data_inizio', 'data_fine_prevista', 'data_completamento', 'budget_previsto', 'costo_effettivo'], ['sommario', 'copertina']);
   var eCCP = function (p) { return p.tipo_documento === 'piano_economico' || /piano economico/i.test(p.categoria || ''); };
@@ -1483,7 +1503,7 @@ const creaRedazioneCTSU = function (box) {
   }
   if (!box.appendChild) return;
   var el = function (tag, t, pa) { var e = document.createElement(tag); if (t) e.textContent = t; if (pa) pa.appendChild(e); return e; };
-  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;overflow-wrap:anywhere}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;word-break:break-word;overflow-wrap:break-word;overflow-wrap:anywhere}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
   el('h3', (CCP ? 'Redazione CCP – piani economici' : 'Redazione CTSU – progetti') + (org ? ' (' + (cfg.nome || org) + ')' : ''), editor);
   var scelta = el('select', '', editor), nuovo = el('button', 'Nuovo', editor), pubblica = el('button', 'Pubblica', editor), esci = el('button', 'Esci', editor);
@@ -1566,15 +1586,20 @@ const creaRedazioneCTSU = function (box) {
     chiama().then(function (r) { lista = r.progetti || []; riempi(); if (!testo.value) modello(); }).catch(errore);
   }
   function entra() {
-    token = null; sessionStorage.removeItem('red_token_ctsu'); accesso.textContent = '';
+    token = null; ssDel('red_token_ctsu'); accesso.textContent = '';
     el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
       window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'ctsu', scopes: ['profile.basic', 'ctsu.edit'], onLogin: function (res) {
-        chiama({ azione: 'estji', id_token: res.id_token }).then(function (r) { token = r.token; sessionStorage.setItem('red_token_ctsu', token); dici(''); carica(); }).catch(errore);
+        chiama({ azione: 'estji', id_token: res.id_token }).then(function (r) { token = r.token; ssSet('red_token_ctsu', token); dici(''); carica(); }).catch(errore);
       } });
     };
     if (window.EstjiLogin) return monta();
-    var sc = el('script', '', document.head); sc.src = '/estji-login.js'; sc.onload = monta; sc.onerror = function () { dici('estji-login.js non trovato sul sito.'); };
+    var q = window.__estjiLoginQ;
+    if (q) { q.push([monta, function () { dici('estji-login.js non trovato sul sito.'); }]); return; }
+    q = window.__estjiLoginQ = [[monta, function () { dici('estji-login.js non trovato sul sito.'); }]];
+    var sc = el('script', '', document.head); sc.src = '/estji-login.js';
+    sc.onload = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[0](); }); };
+    sc.onerror = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[1](); }); };
   }
   if (token) carica(); else entra();
 };
