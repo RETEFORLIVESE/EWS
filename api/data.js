@@ -1696,7 +1696,7 @@ const creaRedazioneNotizie = function (box) {
   }
   function chiama(corpo) {
     var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store', headers: token ? { Authorization: 'Bearer ' + token } : {} };
-    return fetch('/api/notizie', opz).then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; }); });
+    return fetch('/api/data?notizie=1', opz).then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; }); });
   }
   function anteprima() {
     vista.textContent = '';
@@ -1774,9 +1774,111 @@ const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
   'for(var k=0;k<L.length;k++){var b=L[k];if(b.getAttribute("data-on"))continue;b.setAttribute("data-on","1");b.removeAttribute("id");b.className=(b.className?b.className+" ":"")+"ews-redazione";b.textContent="";' +
   'try{(C[(b.dataset||{}).ist]||C.LEGGE)(b)}catch(e){b.textContent="Errore redazione: "+e.message}}})();\n';
 
+
+// ---------------------------------------------------------------- NOTIZIE SUPG (accorpato in data.js -> 0 funzioni Vercel in piu')
+const { createHmac } = require('crypto');
+
+function firmaTokNotizie(payload) {
+  const sec = process.env.AUTH_SECRET || process.env.GITHUB_TOKEN || 'ews-notizie-fallback';
+  const b64 = Buffer.from(JSON.stringify({ ...payload, exp: Date.now() + 12 * 3600 * 1000 })).toString('base64url');
+  const sig = createHmac('sha256', sec).update(b64).digest('base64url');
+  return b64 + '.' + sig;
+}
+function leggiTokNotizie(req) {
+  const h = String((req.headers && req.headers.authorization) || '');
+  const m = /^Bearer\s+(.+)$/i.exec(h.trim());
+  if (!m) return null;
+  const parts = m[1].split('.');
+  if (parts.length !== 2) return null;
+  const sec = process.env.AUTH_SECRET || process.env.GITHUB_TOKEN || 'ews-notizie-fallback';
+  const att = createHmac('sha256', sec).update(parts[0]).digest('base64url');
+  if (!uguali(parts[1], att)) return null;
+  try {
+    const p = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (!p || (p.exp && Date.now() > p.exp)) return null;
+    return p;
+  } catch (_) { return null; }
+}
+async function leggiNotizieGh() {
+  const repo = dataRepo();
+  const ref = process.env.DATA_BRANCH ? '?ref=' + encodeURIComponent(process.env.DATA_BRANCH) : '';
+  const r = await fetch('https://api.github.com/repos/' + repo + '/contents/notizie.json' + ref, { headers: intestazioni(false) });
+  if (r.status === 404) return { sha: undefined, notizie: [] };
+  if (!r.ok) throw new Error('GitHub lettura notizie.json: HTTP ' + r.status);
+  const j = await r.json();
+  const raw = Buffer.from(String(j.content || '').replace(/\n/g, ''), 'base64').toString('utf8');
+  const parsed = JSON.parse(raw || '{}');
+  return { sha: j.sha, notizie: Array.isArray(parsed) ? parsed : (parsed.notizie || []) };
+}
+async function scriviNotizieGh(notizie, sha, msg) {
+  const repo = dataRepo();
+  const body = {
+    message: msg || 'Aggiornamento notizie SUPG',
+    content: Buffer.from(JSON.stringify({ notizie }, null, 2) + '\n', 'utf8').toString('base64'),
+  };
+  if (sha) body.sha = sha;
+  if (process.env.DATA_BRANCH) body.branch = process.env.DATA_BRANCH;
+  const r = await fetch('https://api.github.com/repos/' + repo + '/contents/notizie.json', {
+    method: 'PUT',
+    headers: { ...intestazioni(false), 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) {
+    const errTxt = await r.text().catch(() => '');
+    throw new Error('GitHub salvataggio notizie.json: HTTP ' + r.status + ' ' + errTxt.slice(0, 140));
+  }
+}
+async function gestisciNotizie(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN || '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (req.method === 'OPTIONS') { res.status(204).end(); return; }
+
+  try {
+    if (req.method === 'GET') {
+      const ses = leggiTokNotizie(req);
+      const { notizie } = await leggiNotizieGh();
+      res.status(200).json({ notizie: ses ? notizie : notizie.filter((n) => !eBozza(n)) });
+      return;
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      res.status(405).json({ message: 'Metodo non consentito' });
+      return;
+    }
+    const corpo = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (corpo.azione === 'login-estji') {
+      if (!corpo.id_token) { res.status(400).json({ message: 'Token Estji ID mancante.' }); return; }
+      const r = await fetch(SITO + '/api/id?azione=userinfo', { headers: { Authorization: 'Bearer ' + corpo.id_token } });
+      if (!r.ok) { res.status(401).json({ message: 'Sessione Estji ID non valida o scaduta.' }); return; }
+      const u = await r.json();
+      const nome = (u && (u.nome || u.username || u.cup)) || 'Redattore';
+      const token = firmaTokNotizie({ u: (u && (u.cup || u.sub)) || nome, nome });
+      res.status(200).json({ token, nome });
+      return;
+    }
+    if (corpo.azione === 'salva') {
+      const ses = leggiTokNotizie(req);
+      if (!ses) { res.status(401).json({ message: 'Sessione scaduta: effettua di nuovo l’accesso.' }); return; }
+      if (!Array.isArray(corpo.notizie)) { res.status(400).json({ message: 'Elenco notizie non valido.' }); return; }
+      const { sha } = await leggiNotizieGh();
+      await scriviNotizieGh(corpo.notizie, sha, 'Aggiornamento notizie SUPG da ' + (ses.nome || ses.u));
+      delete memoria['ds:notizie.json'];
+      res.status(200).json({ ok: true, count: corpo.notizie.length });
+      return;
+    }
+    res.status(400).json({ message: 'Azione non riconosciuta.' });
+  } catch (e) {
+    console.error('notizie:', e);
+    res.status(500).json({ message: e.message || 'Errore interno' });
+  }
+}
+
 module.exports = async (req, res) => {
   const q = (req && req.query) || {};
   sicura(res);
+  if (q.notizie) return gestisciNotizie(req, res);
   if (q.lib === 'redazione') {
     res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache');
