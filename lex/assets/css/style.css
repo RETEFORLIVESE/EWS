@@ -339,3 +339,36 @@ footer{background:var(--blu-900);color:#b9c8d6;padding:34px 0 22px;margin-top:40
     --cover-scale:0.0609524; /* 64px × 90.5px */
   }
 }
+
+/* =====================================================================
+   PATCH RESPONSIVE UNIVERSALE (Desktop, Tablet, Mobile, iOS 15 / iPhone SE)
+   ===================================================================== */
+html,body{overflow-x:hidden;max-width:100%}
+.hero__inner>*,.corpo-atto>*,.articoli,.articolo,.intestazione-atto,.scheda-atto,.hero__pannello{min-width:0;max-width:100%}
+.articolo,.intestazione-atto,.scheda-atto,.storia-pronunce,.avviso-corte{overflow-wrap:anywhere;word-break:break-word}
+.articolo img,.articolo svg,.intestazione-atto img{max-width:100%;height:auto}
+.articolo table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ricerca input{min-width:0}
+
+@media (max-width:600px){
+  .container{padding:0 14px}
+  .testata{padding:16px 0 18px}
+  .testata__riga{gap:12px}
+  .testata__emblema{width:48px;height:48px}
+  .testata__nome{font-size:1.25rem}
+  .testata__motto{font-size:.86rem}
+  .nav-principale ul{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav-principale ul::-webkit-scrollbar{display:none}
+  .nav-principale li{flex:none}
+  .nav-principale a{padding:11px 12px;font-size:.86rem;white-space:nowrap}
+  .hero{padding:26px 0 0}
+  .hero__inner{gap:22px;padding-bottom:26px}
+  .hero__pannello{padding:16px}
+  main{padding:24px 0 44px}
+  .intestazione-atto{padding:18px 16px;margin-bottom:20px}
+  .intestazione-atto__dati{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .articolo{padding:16px 14px}
+  .scheda-atto{padding:14px}
+  .ricerca input{font-size:16px;padding:12px}
+  .redazione-form input[type="text"],.redazione-form select,.redazione-form textarea{font-size:16px}
+}

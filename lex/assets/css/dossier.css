@@ -204,3 +204,25 @@
 .marca-testi small{font-family:var(--font-chrome);font-size:.75rem;opacity:.95;}
 .marca-ed .dos-grid input[type=color]{width:100%;height:36px;padding:2px;border:1px solid var(--bordo);border-radius:var(--radius);background:#fff;}
 .marca-ed .dos-grid input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--bordo);border-radius:var(--radius);background:#fff;}
+
+/* =====================================================================
+   PATCH RESPONSIVE UNIVERSALE (Desktop, Tablet, Mobile, iOS 15 / iPhone SE)
+   ===================================================================== */
+.dossier,.dos-iter,.dos-tappa,.dos-pubblicazione,.dos-legenda,.dos-tabella-wrap{max-width:100%;min-width:0}
+.dos-tabella-wrap{-webkit-overflow-scrolling:touch}
+.dos-tappa__org,.dos-tappa__esito,.dos-pubblicazione{overflow-wrap:anywhere;word-break:break-word}
+.dos-sezione img,.dos-sezione svg{max-width:100%;height:auto}
+.cop-pagina-wrap{-webkit-overflow-scrolling:touch}
+.marca-anteprima{max-width:100%;flex-wrap:wrap}
+
+@media (max-width:480px){
+  .dos-tappa{padding:8px 12px 12px;margin-bottom:30px}
+  .dos-tappa__data b{font-size:1.75rem}
+  .dos-tappa__org strong{font-size:1rem}
+  .dos-pubblicazione{font-size:.96rem;padding:10px 12px}
+  .dos-indice a{font-size:.76rem;padding:4px 10px}
+  .dos-riepilogo{font-size:.78rem}
+  .dos-riepilogo th,.dos-riepilogo td{padding:5px 6px}
+  .cop-riga{grid-template-columns:1fr}
+  .cop-pannello input[type=number],.cop-pannello input[type=text],.cop-pannello select,.cop-pannello textarea{font-size:16px}
+}

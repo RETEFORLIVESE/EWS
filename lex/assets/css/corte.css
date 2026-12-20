@@ -402,3 +402,44 @@ body.corte .ricerca button:hover{background:var(--riempi-2);}
   body.corte footer,body.corte .c-footer{background:#251c1f;color:var(--inchiostro-tenue);}
   body.corte .c-footer__fine{background:#1a1416;color:var(--inchiostro-tenue);}
 }
+
+/* =====================================================================
+   PATCH RESPONSIVE UNIVERSALE (Desktop, Tablet, Mobile, iOS 15 / iPhone SE)
+   ===================================================================== */
+body.corte{overflow-x:hidden;max-width:100%}
+body.corte .c-headerblock>*,
+body.corte .c-corpo>*,
+body.corte .c-laterale,
+body.corte .blocco-corte,
+body.corte .confronto>div,
+body.corte .c-marchio,
+body.corte .c-riga__corpo,
+body.corte .c-notizie-lista li{min-width:0;max-width:100%}
+body.corte .c-vetrina h2,
+body.corte .c-riga__titolo,
+body.corte .c-riga__atto,
+body.corte .c-notizie-lista a,
+body.corte .blocco-corte,
+body.corte .confronto{overflow-wrap:anywhere;word-break:break-word}
+body.corte .c-ricerca input{min-width:0}
+
+@media (max-width:620px){
+  body.corte{padding-bottom:14px}
+  body.corte main.container{padding-left:14px;padding-right:14px}
+  body.corte .c-header .container{flex-wrap:wrap;gap:12px}
+  body.corte .c-emblema,body.corte .testata__emblema{width:50px;height:50px}
+  body.corte .nav-principale ul,
+  body.corte .c-globalnav .container{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  body.corte .nav-principale ul::-webkit-scrollbar,
+  body.corte .c-globalnav .container::-webkit-scrollbar{display:none}
+  body.corte .nav-principale li,
+  body.corte .c-globalnav a{flex:none}
+  body.corte .nav-principale a,
+  body.corte .c-globalnav a{white-space:nowrap}
+  body.corte .c-ricerca{flex-direction:column;gap:6px}
+  body.corte .c-ricerca input{font-size:16px;border-radius:var(--radius)}
+  body.corte .c-ricerca button{padding:11px 16px;border-radius:var(--radius)}
+  body.corte .blocco-corte{padding:16px 14px}
+  body.corte .c-vetrina{padding:20px 16px}
+  body.corte .c-notizie{padding:16px 14px 10px}
+}

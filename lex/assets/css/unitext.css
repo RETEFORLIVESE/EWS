@@ -217,3 +217,40 @@ footer{background:var(--blu-900);color:#b9c8d6;padding:30px 0 22px;margin-top:40
   .ut-citazione,.ut-figura{break-inside:avoid;}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+
+/* =====================================================================
+   PATCH RESPONSIVE UNIVERSALE (Desktop, Tablet, Mobile, iOS 15 / iPhone SE)
+   ===================================================================== */
+html,body{overflow-x:hidden;max-width:100%}
+.ut-pagina>*,.ut-lettura,.ut-scheda,.ut-testata-testo,.ut-abstract,.ut-indice{min-width:0;max-width:100%}
+.ut-lettura,.ut-testata-testo h1,.ut-scheda__titolo,.ut-abstract,.ut-note,.ut-biblio{overflow-wrap:anywhere;word-break:break-word}
+.ut-lettura img,.ut-lettura svg,.ut-figura img{max-width:100%;height:auto}
+.ut-lettura table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ricerca input{min-width:0}
+
+@media (max-width:600px){
+  .container{padding:0 14px}
+  .testata{padding:16px 0 18px}
+  .testata__riga{gap:12px}
+  .testata__riga::before,.testata__emblema{width:48px;height:48px}
+  .testata__nome{font-size:1.25rem}
+  .testata__motto{font-size:.86rem}
+  .nav-principale ul{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .nav-principale ul::-webkit-scrollbar{display:none}
+  .nav-principale li{flex:none}
+  .nav-principale a{padding:11px 12px;font-size:.86rem;white-space:nowrap}
+  main{padding:22px 0 44px}
+  .hero--elenco{padding:22px 16px 24px;margin-bottom:24px}
+  .ricerca{flex-direction:column}
+  .ricerca input{font-size:16px;padding:12px}
+  .ricerca button{padding:12px}
+  .ut-scheda{padding:16px}
+  .ut-lettura{padding:20px 16px 24px;font-size:1rem;line-height:1.68}
+  .ut-cap{font-size:1.35rem}
+  .ut-sub{font-size:1.1rem}
+  .ut-citazione{padding-left:1em}
+  .ut-abstract{padding:12px 14px}
+  .redazione-blocco--sottocapitolo{margin-left:8px}
+  .redazione-form input[type="text"],.redazione-form input[type="date"],.redazione-form select,.redazione-form textarea,.login-wrap input{font-size:16px}
+  .login-wrap{margin:24px auto 48px;padding:1.4rem 1.2rem}
+}

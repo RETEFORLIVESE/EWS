@@ -407,3 +407,67 @@ body.red .site{max-width:1500px}
 
 /* ===== Velocità ===== */
 .card{content-visibility:auto;contain-intrinsic-size:auto 90px}
+
+/* =====================================================================
+   PATCH RESPONSIVE UNIVERSALE (Desktop, Tablet, Mobile, iOS 15 / iPhone SE)
+   Garantisce che grafici (.wg), infobox (.ib), portali (.pt-box), tabelle e
+   immagini si adattino perfettamente su ogni schermo, anche senza @container.
+   ===================================================================== */
+html,body{overflow-x:hidden;max-width:100%}
+.site,.layout,main,.panel,.wk,.wk .pt,.wk .pt-box,.wk .pt-b,.wk .wg,.wg-card{min-width:0;max-width:100%}
+.wk pre{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 10px;border-radius:4px;background:#0a0312}
+.wk img,.wk svg{max-width:100%;height:auto}
+.wk .wg{overflow:hidden}
+.wk .wg svg{width:100%;height:auto;max-width:100%}
+.wk .wg-card{overflow-wrap:anywhere;word-break:break-word}
+.wk .wg-leg{max-width:100%}
+.wk .wg-leg span,.wk .wg-leg>div{max-width:100%;overflow-wrap:anywhere}
+.wk .ib-imgs{flex-wrap:wrap}
+.wk .ib-imgs img{height:auto}
+.wk .pt-box{max-width:100%}
+.wk .pt-b .tw{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+@media(max-width:720px){
+  /* Ripiego sicuro per 100dvh su Safari iOS 15 */
+  body{min-height:100vh;min-height:100dvh}
+  .site{min-height:calc(100vh - 24px);min-height:calc(100dvh - 24px)}
+
+  /* Infobox sempre a tutta larghezza (anche senza supporto @container) */
+  .wk table.ib,
+  .wk table.ib.al-s,
+  .wk table.ib.al-c,
+  .wk table.ib.al-d{float:none!important;clear:both;width:100%!important;max-width:100%!important;margin:6px 0 14px!important}
+
+  /* Grafici CEPU: mai piu larghi dello schermo, mai galleggianti su mobile */
+  .wk .wg:not(.im-in){width:100%!important;max-width:100%!important;float:none!important;clear:both;margin:8px auto!important}
+  .wk .wg.im-in{max-width:100%!important}
+  .wk .wg.wg-h{height:auto!important}
+  .wk .wg.wg-h .wg-card{height:auto!important}
+  .wk .wg.wg-h .wg-g svg{height:auto!important}
+
+  /* Portali a riquadri: sempre 1 colonna su mobile (anche senza @container) */
+  .wk .pt-grid{column-count:1!important}
+  .wk .pt-ban{flex-wrap:wrap;padding:12px;gap:10px}
+  .wk .pt-tit{font-size:22px;overflow-wrap:anywhere}
+  .wk .pt-logo{max-width:76px;max-height:76px}
+  .wk .pt-b{padding:6px 10px 10px}
+
+  /* Immagini flottanti */
+  .wk .im-sx,.wk .im-dx{max-width:50%}
+  .wk .im-c{max-width:100%}
+}
+
+@media(max-width:480px){
+  /* Su schermi molto stretti (es. iPhone SE 320-375px): immagini e grafici pieni e leggibili */
+  .wk .im-sx,.wk .im-dx{float:none;max-width:100%;margin:8px auto;text-align:center}
+  .wk .im-sx img,.wk .im-dx img{margin:0 auto}
+  .wk .al-row{flex-wrap:wrap;gap:4px 10px}
+  .wk .wg-card{padding:8px;font-size:13px}
+  .wk .wg-leg{font-size:11.5px;gap:3px 8px}
+  .wk .wg-barre .r{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
+  .wk .wg-barre .t{grid-column:1/-1;grid-row:2}
+  .wk .wg-ref{gap:4px 6px}
+  .wk .wg-ref .o{font-size:1.05em}
+  .wk .wg-tot.wg-big{font-size:1.5em}
+  .cat-sub,.cat-cols{columns:1}
+}
