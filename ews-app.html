@@ -500,22 +500,16 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
 
 
   /* ---- Tema dinamico delle barre (sopra e sotto) in base al sito attivo ---- */
-  var TEMI_SITI = {
-    '/search.html':        { c: '#0b6e82', acc: '#5ce1e6' },
+  /* I colori vengono letti AUTOMATICAMENTE dalla pagina aperta (meta theme-color, gradienti/sfondo dell'header, variabili CSS).
+     TEMI_OVERRIDE serve solo per le eccezioni volute o come ripiego se la pagina non dichiara un colore. */
+  var TEMI_OVERRIDE = {
+    '/search.html':        { top: '#043a96', bot: '#0b6e82', acc: '#5ce1e6' },
     '/archive.html':       { c: '#a67c00', acc: '#ffe066' },
     '/lex/wiki.html':      { c: '#7a1667', acc: '#f09ce0' },
-    '/id.html':            { c: '#043a96', acc: '#c9a227' },
-    '/lex/normaktiv.html': { c: '#0b5394', acc: '#7cc0ff' },
-    '/lex/atto.html':      { c: '#0b5394', acc: '#7cc0ff' },
-    '/lex/dossier.html':   { c: '#0b5394', acc: '#7cc0ff' },
-    '/lex/corte.html':     { c: '#7c1626', acc: '#e2bb4a' },
-    '/lex/ctsu.html':      { c: '#0d6b3e', acc: '#6ee7b7' },
-    '/lex/progetto.html':  { c: '#0d6b3e', acc: '#6ee7b7' },
-    '/cepu.html':          { c: '#164596', acc: '#f5c542' },
-    '/ire.html':           { c: '#006178', acc: '#ffd23f' },
-    '/lex/unitext.html':   { c: '#186d87', acc: '#7cd4eb' },
-    '/ca.html':            { c: '#334155', acc: '#60a5fa' },
-    '/index.html':         { c: '#043a96', acc: '#c9a227' }
+    '/lex/ctsu.html':      { c: '#043a96', acc: '#7cc0ff' },
+    '/lex/progetto.html':  { c: '#043a96', acc: '#7cc0ff' },
+    '/ire.html':           { c: '#043a96', acc: '#ffd23f' },
+    '/lex/unitext.html':   { c: '#03286b', acc: '#60a5fa' }
   };
 
   function parseRgb(s) {
@@ -527,7 +521,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
       if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
       return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
     }
-    m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i.exec(s);
+    m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i.exec(s);
     if (m) {
       if (m[4] !== undefined && parseFloat(m[4]) < 0.25) return null;
       return [+m[1], +m[2], +m[3]];
@@ -559,19 +553,31 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     try {
       var cd = tb.frame.contentDocument, cw = tb.frame.contentWindow;
       if (!cd || !cw || cw.location.origin !== location.origin) return null;
+      // 1. <meta name="theme-color">
       var mt = cd.querySelector('meta[name="theme-color"]');
       var rgb = mt && parseRgb(mt.getAttribute('content'));
       if (rgb && !eNeutroChiaro(rgb)) return toHex(rgb);
+      // 2. Variabili CSS comuni nei siti EWS / EWSbuild
       var cs = cw.getComputedStyle(cd.documentElement);
-      var vars = ['--bar', '--blue', '--accent', '--primary', '--red'];
+      var vars = ['--bar', '--accent', '--primary', '--blue', '--red', '--gold'];
       for (var i = 0; i < vars.length; i++) {
         rgb = parseRgb(cs.getPropertyValue(vars[i]));
         if (rgb && !eNeutroChiaro(rgb)) return toHex(rgb);
       }
-      var el = cd.querySelector('header, nav, .topbar, .sn, .bn');
-      if (el) {
-        rgb = parseRgb(cw.getComputedStyle(el).backgroundColor);
+      // 3. Sfondo o gradiente dell'header / navbar della pagina
+      var els = cd.querySelectorAll('header, nav, .topbar, .sn, .bn, .hero');
+      for (var j = 0; j < els.length; j++) {
+        var es = cw.getComputedStyle(els[j]);
+        rgb = parseRgb(es.backgroundColor);
         if (rgb && !eNeutroChiaro(rgb)) return toHex(rgb);
+        var bgImg = es.backgroundImage || '';
+        if (bgImg && bgImg.indexOf('gradient') >= 0) {
+          var matches = bgImg.match(/rgba?\([^)]+\)/g) || [];
+          for (var k = 0; k < matches.length; k++) {
+            rgb = parseRgb(matches[k]);
+            if (rgb && !eNeutroChiaro(rgb)) return toHex(rgb);
+          }
+        }
       }
     } catch (e) {}
     return null;
@@ -581,33 +587,36 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
   function applicaTema(tb) {
     var dark = !!(darkMQ && darkMQ.matches);
     var p = tb ? soloPath(tb.url) : '/search.html';
-    var preset = TEMI_SITI[p];
-    var baseHex = (preset && preset.c) || (tb && tb.theme) || '#043a96';
-    var base = parseRgb(baseHex) || [4, 58, 150];
-    // Se il colore letto dal sito è troppo chiaro per il testo bianco della topbar, scuriscilo un po'
-    if (lumRgb(base) > 0.62) base = mixRgb(base, [0, 0, 0], 0.36);
+    var ov = TEMI_OVERRIDE[p] || null;
+    var autoHex = tb && tb.theme;
+    var topHex = (ov && (ov.top || ov.c)) || autoHex || '#043a96';
+    var botHex = (ov && (ov.bot || ov.c)) || autoHex || topHex;
 
-    var c1 = toHex(mixRgb(base, [0, 0, 0], 0.44));
-    var c2 = toHex(base);
-    var c3 = toHex(mixRgb(base, [255, 255, 255], 0.16));
-    var stripC = toHex(mixRgb(base, [0, 0, 0], 0.32));
-    var acc = (preset && preset.acc) || toHex(mixRgb(base, [255, 255, 255], 0.58));
+    var topRgb = parseRgb(topHex) || [4, 58, 150];
+    var botRgb = parseRgb(botHex) || topRgb;
+    if (lumRgb(topRgb) > 0.62) topRgb = mixRgb(topRgb, [0, 0, 0], 0.36);
+
+    var c1 = toHex(mixRgb(topRgb, [0, 0, 0], 0.44));
+    var c2 = toHex(topRgb);
+    var c3 = toHex(mixRgb(topRgb, [255, 255, 255], 0.16));
+    var stripC = toHex(mixRgb(topRgb, [0, 0, 0], 0.32));
+    var acc = (ov && ov.acc) || toHex(mixRgb(topRgb, [255, 255, 255], 0.58));
 
     var barBg, barMute, barAct, barLine, chipOn, chipOnInk;
     if (dark) {
-      barBg = toHex(mixRgb(base, [8, 12, 22], 0.80));
-      barLine = toHex(mixRgb(base, [255, 255, 255], 0.18));
-      barMute = toHex(mixRgb(base, [215, 225, 240], 0.68));
-      barAct = acc;
-      chipOn = toHex(mixRgb(base, [255, 255, 255], 0.18));
+      barBg = toHex(mixRgb(botRgb, [8, 12, 22], 0.80));
+      barLine = toHex(mixRgb(botRgb, [255, 255, 255], 0.18));
+      barMute = toHex(mixRgb(botRgb, [215, 225, 240], 0.68));
+      barAct = (ov && ov.bot && ov.acc) ? ov.acc : toHex(mixRgb(botRgb, [255, 255, 255], 0.55));
+      chipOn = toHex(mixRgb(topRgb, [255, 255, 255], 0.18));
       chipOnInk = '#ffffff';
     } else {
-      barBg = toHex(mixRgb(base, [255, 255, 255], 0.90));
-      barLine = toHex(mixRgb(base, [255, 255, 255], 0.68));
-      barMute = toHex(mixRgb(base, [45, 55, 72], 0.58));
-      barAct = toHex(mixRgb(base, [0, 0, 0], 0.14));
+      barBg = toHex(mixRgb(botRgb, [255, 255, 255], 0.90));
+      barLine = toHex(mixRgb(botRgb, [255, 255, 255], 0.68));
+      barMute = toHex(mixRgb(botRgb, [45, 55, 72], 0.58));
+      barAct = toHex(mixRgb(botRgb, [0, 0, 0], 0.14));
       chipOn = '#ffffff';
-      chipOnInk = toHex(mixRgb(base, [0, 0, 0], 0.22));
+      chipOnInk = toHex(mixRgb(topRgb, [0, 0, 0], 0.22));
     }
 
     var st = document.documentElement.style;
