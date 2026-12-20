@@ -593,8 +593,103 @@
             color: rgba(255,255,255,0.6);
         }
 
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        .top-strip {
+            flex-wrap: wrap;
+            gap: 0.35rem 1rem;
+        }
+        #sidebarLeft,
+        .side-panel,
+        .center-panel,
+        #dati-elettorali,
+        .table-wrap,
+        .parlamento-box,
+        .parlamento-svg-wrap,
+        .referendum-box,
+        .referendum-body {
+            min-width: 0;
+            max-width: 100%;
+        }
+        .side-panel select {
+            max-width: 100%;
+            min-width: 0;
+            text-overflow: ellipsis;
+        }
+        .table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .vincitore {
+            flex-wrap: wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .risultati-title,
+        .meta-row,
+        .referendum-quesito,
+        .referendum-riepilogo,
+        .parlamento-legend .legend-item,
+        .parlamento-legend .legend-coalizione {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .partito-cell {
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .parlamento-svg-wrap svg {
+            display: block;
+            width: 100%;
+            max-width: 560px;
+            height: auto;
+        }
+        .parlamento-legend .legend-group,
+        .parlamento-legend .legend-item {
+            min-width: 0;
+            max-width: 100%;
+        }
+        .referendum-grid {
+            grid-template-columns: minmax(0, auto) minmax(80px, 1fr) minmax(0, auto);
+        }
+
         @media (max-width: 860px) {
-            .page-wrap { grid-template-columns: 1fr; }
+            .page-wrap {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 1.25rem;
+            }
+            .center-panel {
+                min-height: 0;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .top-strip a { margin-left: 0.85rem; }
+            .brand-seal { width: 54px; height: 54px; }
+            .brand-title { font-size: 1.15rem; }
+            .nav-inner {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            .nav-inner::-webkit-scrollbar { display: none; }
+            .nav-inner a { flex: none; white-space: nowrap; padding: 0.75rem 0.9rem; font-size: 0.88rem; }
+            .page-wrap { padding: 1.25rem 0.75rem; }
+            .side-panel, .center-panel { padding: 1rem; }
+            .side-panel select { font-size: 16px; }
+            .vincitore { font-size: 0.98rem; padding: 0.85rem 1rem; }
+            .table-risultati { font-size: 0.84rem; }
+            .table-risultati th, .table-risultati td { padding: 0.5rem 0.55rem; }
+            .table-risultati.con-coalizioni tr.membro-coalizione td:first-child { padding-left: 1rem; }
+            .parlamento-box { padding: 1rem 0.75rem; }
+            .parlamento-legend { justify-content: flex-start; gap: 0.5rem 0.9rem; }
+            .referendum-grid { gap: 0 0.55rem; }
+            .referendum-bar { height: 32px; }
         }
     </style>
 </head>
