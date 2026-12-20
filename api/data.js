@@ -81,6 +81,15 @@ const DATASET = {
       url: SITO + '/lex/progetto.html?id=' + encodeURIComponent(it.id) + '#' + encodeURIComponent(it.id),   // id sia come parametro sia come #: la pagina legge quello che usa (da confermare con ctsu.html)
     }),
   },
+  'notizie.json': {                                          // Agenzia di Stampa -> /stampa.html#id
+    chiave: 'notizie', tipo: 'notizia', label: 'Apri la notizia', pagina: '/SUPG.html',
+    scheda: (it) => ({
+      name: it.titolo || it.id,
+      path: via(it.testata || 'SUPG', it.categoria, it.luogo, it.data),
+      snippet: it.sommario || '',
+      url: SITO + '/SUPG.html#' + encodeURIComponent(it.id),
+    }),
+  },
   'wiki.json': {                                             // pagine della wiki -> /lex/wiki.html#id
     chiave: 'pagine', tipo: 'wiki', label: 'Apri sulla Wiki', pagina: '/lex/wiki.html',
     scheda: (it) => ({
@@ -659,7 +668,7 @@ function soloCampi(testo, campi) {
 const creaRedMD = function () {
   'use strict';
 
-  var FM_ATTO = ['id', 'categoria', 'numero', 'anno', 'titolo', 'dataEmanazione', 'promulgatoDa', 'stato', 'luogo', 'immagine', 'didascalia', 'sommario', 'tag'];
+  var FM_ATTO = ['id', 'categoria', 'numero', 'anno', 'titolo', 'dataEmanazione', 'entrataInVigore', 'promulgatoDa', 'stato', 'luogo', 'immagine', 'didascalia', 'sommario', 'tag'];
   var FM_DOS = ['id', 'titolo', 'sottotitolo', 'ente', 'data', 'pubblicazione', 'etichettaPrima', 'etichettaDopo'];
   var SEZ_DOS = ['Presentazione', 'Iter', 'Testo', 'Sezioni', 'Fonti', 'Glossario'];
   var ITER_COL = [['fase', 'Fase'], ['organo', 'Organo'], ['riferimento', 'Riferimento'], ['data', 'Data'], ['esito', 'Esito'], ['colore', 'Colore']];
@@ -1099,7 +1108,7 @@ const creaRedMD = function () {
 
   /* ---------- modelli per i nuovi elementi ---------- */
   function modelloAtto() {
-    return attoToMd({ id: '', categoria: '', numero: '', anno: String(new Date().getFullYear()), titolo: '', dataEmanazione: '', promulgatoDa: '', stato: 'vigente', luogo: '', immagine: '', didascalia: '', sommario: '', tag: '',
+    return attoToMd({ id: '', categoria: '', numero: '', anno: String(new Date().getFullYear()), titolo: '', dataEmanazione: '', entrataInVigore: '', promulgatoDa: '', stato: 'vigente', luogo: '', immagine: '', didascalia: '', sommario: '', tag: '',
       articoli: [{ tipo: 'titolo', testo: 'TITOLO I - DISPOSIZIONI GENERALI' }, { numero: '1', rubrica: 'Oggetto', commi: [{ testo: 'Scrivi qui il primo comma.', sottocommi: [] }] }] });
   }
   function modelloDossier(atto) {
@@ -1631,8 +1640,136 @@ const creaRedazioneCTSU = function (box) {
   if (token) carica(); else entra();
 };
 
+const creaRedazioneNotizie = function (box) {
+  'use strict';
+  var R = window.RedMD, cfg = box.dataset || {};
+  var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+  var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
+  var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
+  var org = String(cfg.organo || '').trim().toUpperCase();
+  var testataFissa = String(cfg.testata || cfg.promulga || '').trim();
+  var kTok = 'red_token_notizie' + (org ? '_' + org : '');
+  var token = ssGet(kTok), lista = [], cur = null, pulito = '';
+  var CAMPI = ['id', 'testata', 'occhiello', 'titolo', 'sommario', 'categoria', 'luogo', 'data', 'autore', 'immagine', 'in_evidenza', 'stato', 'tag', 'link_correlato'];
+
+  var el = function (tag, t, p) { var e = document.createElement(tag); if (t) e.textContent = t; if (p) p.appendChild(e); return e; };
+  el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:60vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:60vh;overflow:auto;white-space:pre-wrap;border:1px solid #d5e0ec;padding:12px;background:#fff}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}.ews-redazione .msg{font-weight:700;text-align:center;white-space:pre-wrap}', box);
+  var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg'; editor.hidden = true;
+  el('h3', 'Redazione SUPG / Notizie' + (testataFissa ? ' · ' + testataFissa : (org ? ' · ' + org : '')), editor);
+  var scelta = el('select', '', editor), nuovo = el('button', 'Nuova notizia', editor), pubblica = el('button', 'Pubblica', editor), esci = el('button', 'Esci', editor);
+  var area = el('div', '', editor); area.className = 'area';
+  var testo = el('textarea', '', area), vista = el('div', '', area); vista.className = 'vista';
+  el('p', 'Stato: «pubblicato» (visibile a tutti) oppure «stesura» (bozza nascosta). in_evidenza: si / no.', editor);
+
+  var dici = function (t) { msg.textContent = t || ''; };
+  var lascia = function () { return testo.value === pulito || confirm('Ci sono modifiche non pubblicate. Scartarle?'); };
+  var mio = function (n) {
+    if (testataFissa && String(n.testata || '').trim().toLowerCase() !== testataFissa.toLowerCase()) return false;
+    if (org && String(n.luogo || '').trim().toUpperCase() !== org) return false;
+    return true;
+  };
+  function toMd(n) {
+    var out = ['---'];
+    CAMPI.forEach(function (k) {
+      var v = n[k];
+      if (k === 'tag' && Array.isArray(v)) v = v.join(' ');
+      if (k === 'in_evidenza') v = v ? 'si' : 'no';
+      out.push(k + ': ' + (v == null ? '' : String(v)));
+    });
+    out.push('---', '', String(n.corpo || ''));
+    return out.join('\n');
+  }
+  function fromMd(md, base) {
+    var m = md.replace(/\r/g, '').match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    if (!m) throw new Error('Manca la scheda tra le due righe ---.');
+    var o = base ? JSON.parse(JSON.stringify(base)) : {};
+    m[1].split('\n').forEach(function (r) {
+      var i = r.indexOf(':'); if (i < 1) return;
+      var k = r.slice(0, i).trim(), v = r.slice(i + 1).trim();
+      if (CAMPI.indexOf(k) < 0) return;
+      if (k === 'in_evidenza') o[k] = /^(si|sì|true|1)$/i.test(v);
+      else if (k === 'tag') o[k] = v ? v.split(/[\s,;]+/).filter(Boolean).map(function (t) { return t.charAt(0) === '#' ? t : '#' + t; }) : [];
+      else o[k] = v;
+    });
+    o.corpo = (m[2] || '').trim();
+    return o;
+  }
+  function chiama(corpo) {
+    var opz = corpo ? { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(corpo) } : { cache: 'no-store', headers: token ? { Authorization: 'Bearer ' + token } : {} };
+    return fetch('/api/notizie', opz).then(function (r) { return r.json().then(function (d) { if (!r.ok) { var e = new Error(d.message || 'Errore ' + r.status); e.stato = r.status; throw e; } return d; }); });
+  }
+  function anteprima() {
+    vista.textContent = '';
+    if (!cur) return;
+    try {
+      var n = fromMd(testo.value, null);
+      if (n.occhiello) el('small', '[' + n.occhiello + '] ', vista);
+      el('h2', n.titolo || '(senza titolo)', vista);
+      if (n.sommario) el('p', n.sommario, vista);
+      el('p', [n.testata, n.categoria, n.luogo, n.data, n.autore].filter(Boolean).join(' · '), vista);
+      el('div', n.corpo, vista);
+    } catch (e) { el('p', e.message, vista); }
+  }
+  function apri(c, md) { cur = c; testo.value = pulito = md; dici(''); anteprima(); }
+  function modello() {
+    var d = new Date(), p2 = function (x) { return ('0' + x).slice(-2); };
+    var iso = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+    apri({}, toMd({ id: '', testata: testataFissa || 'SUPG', occhiello: 'NEWS', titolo: '', sommario: '', categoria: cfg.categoria || 'Cronaca', luogo: org || 'ESTJI', data: iso, autore: '', immagine: '', in_evidenza: false, stato: 'pubblicato', tag: [], link_correlato: '', corpo: 'Scrivi qui il lancio o il comunicato stampa.' }));
+  }
+  function riempi() {
+    scelta.textContent = '';
+    el('option', 'Scegli notizia da modificare…', scelta).value = '';
+    lista.filter(mio).forEach(function (n) { el('option', (n.titolo || n.id) + (n.stato === 'stesura' ? ' [bozza]' : ''), scelta).value = n.id; });
+  }
+  var att; testo.oninput = function () { clearTimeout(att); att = setTimeout(anteprima, 300); };
+  scelta.onchange = function () {
+    var n = lista.filter(function (x) { return x.id === scelta.value; })[0];
+    if (n && lascia()) apri({ id: n.id, base: n }, toMd(n));
+  };
+  nuovo.onclick = function () { if (lascia()) modello(); };
+  pubblica.onclick = function () {
+    var n, md = testo.value;
+    try {
+      n = fromMd(md, cur && cur.base);
+      if (!n.titolo) throw new Error('Il titolo è obbligatorio.');
+      if (cur && cur.id) n.id = cur.id;
+      else if (!n.id) n.id = R.idDaTitolo(n.titolo, lista.map(function (x) { return x.id; }));
+      if (testataFissa) n.testata = testataFissa;
+      if (org) n.luogo = org;
+    } catch (e) { return dici(e.message); }
+    if (!confirm('Pubblicare la notizia «' + n.titolo + '»?')) return;
+    pubblica.disabled = true; dici('Salvataggio…');
+    chiama().then(function (r) {
+      var arr = r.notizie || [], idx = arr.findIndex(function (x) { return x.id === n.id; });
+      if (idx >= 0) arr[idx] = n; else arr.unshift(n);
+      return chiama({ azione: 'salva', notizie: arr }).then(function () {
+        lista = arr; cur = { id: n.id, base: n }; pulito = md; riempi(); dici('Notizia pubblicata ✓');
+      });
+    }).catch(function (e) { if (e.stato === 401) entra(); dici(e.message); }).then(function () { pubblica.disabled = false; });
+  };
+  esci.onclick = function () { if (!lascia()) return; cur = null; lista = []; testo.value = pulito = ''; editor.hidden = true; anteprima(); dici(''); entra(); };
+  function carica() {
+    editor.hidden = false; accesso.textContent = '';
+    chiama().then(function (r) { lista = r.notizie || []; riempi(); if (!testo.value) modello(); }).catch(function (e) { dici(e.message); });
+  }
+  function entra() {
+    token = null; ssDel(kTok); accesso.textContent = '';
+    el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
+    var monta = function () {
+      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'stampa', scopes: ['profile.basic'], onLogin: function (res) {
+        chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
+          token = r.token; ssSet(kTok, token); dici(''); carica();
+        }).catch(function (e) { dici(e.message); });
+      } });
+    };
+    if (window.EstjiLogin) return monta();
+    var s = el('script', '', document.head); s.src = '/estji-login.js'; s.onload = monta;
+  }
+  if (token) carica(); else entra();
+};
+
 const libRedazione = () => 'window.RedMD=(' + creaRedMD + ')();\n' +
-  '(function(){var C={CORTE:' + creaRedazioneCorte + ',CTSU:' + creaRedazioneCTSU + ',CCP:' + creaRedazioneCTSU + ',LEGGE:' + creaRedazione + '};' +
+  '(function(){var C={CORTE:' + creaRedazioneCorte + ',CTSU:' + creaRedazioneCTSU + ',CCP:' + creaRedazioneCTSU + ',NOTIZIE:' + creaRedazioneNotizie + ',LEGGE:' + creaRedazione + '};' +
   'var L=document.querySelectorAll("[id=\\"ews-redazione\\"],.ews-redazione");' +
   'for(var k=0;k<L.length;k++){var b=L[k];if(b.getAttribute("data-on"))continue;b.setAttribute("data-on","1");b.removeAttribute("id");b.className=(b.className?b.className+" ":"")+"ews-redazione";b.textContent="";' +
   'try{(C[(b.dataset||{}).ist]||C.LEGGE)(b)}catch(e){b.textContent="Errore redazione: "+e.message}}})();\n';

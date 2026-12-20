@@ -420,7 +420,7 @@
           pills.push('<span class="src-pill ok"><i></i>NormAktiv (' + arrA.length + ')</span>');
           arrA.forEach(function (a, i) {
             var dPub = parsaData(a.dataEmanazione || a.data_emanazione || a.data || a.data_pubblicazione || a.anno);
-            var dVig = parsaData(a.entrata_in_vigore || a.data_vigore || a.dataVigore) || dPub;
+            var dVig = parsaData(a.entrataInVigore || a.entrata_in_vigore || a.data_vigore || a.dataVigore) || dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
             var tsVig = dVig ? dVig.getTime() : tsPub;
             var anno = dPub ? String(dPub.getFullYear()) : (a.anno ? String(a.anno) : '');
