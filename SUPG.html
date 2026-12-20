@@ -3,336 +3,410 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b3d6e">
-  <title>SUPG · USSE</title>
+  <meta name="theme-color" content="#1a9a3e">
+  <title>SUPG.es · USSE</title>
   <meta name="ews-nome" content="SUPG">
   <meta name="ews-descrizione" content="Notizie brevi, lanci in tempo reale e comunicati stampa ufficiali dell'Unione">
   <meta name="ews-tag" content="supg, stampa, notizie, ansa, giornale, comunicati, cronaca, politica, eventi">
   <link rel="icon" type="image/png" href="/USSEunion.png">
   <style>
     :root{
-      --blu-900:#081c36;--blu-800:#0b3d6e;--blu-700:#12508c;--red:#b91c1c;--oro:#c9a227;
-      --bg:#f4f7fb;--pg:#ffffff;--ink:#16202a;--mute:#556475;--line:#d5e0ec;
-      --ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+      --verde:#1a9a3e;--verde-d:#0f7a2c;--verde-l:#2fb355;
+      --rosso:#b30000;--nav:#555b57;--nav-d:#3f4541;
+      --grigio:#e5e5e0;--bg:#d9d9d4;--ink:#111;--mute:#666;--line:#dcdcd6;
       --serif:Georgia,"Times New Roman",serif;
+      --ui:Arial,Helvetica,sans-serif;
     }
     *{box-sizing:border-box}
-    html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:var(--ui);line-height:1.5;-webkit-font-smoothing:antialiased}
-    a{color:var(--blu-700);text-decoration:none}
+    html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+    body{background:var(--bg);color:var(--ink);font-family:var(--ui);line-height:1.4;-webkit-font-smoothing:antialiased}
+    a{color:inherit;text-decoration:none}
     a:hover{text-decoration:underline}
     img{max-width:100%;height:auto}
 
-    /* Top strip + Ticker Ultim'ora */
-    .top{background:var(--blu-900);color:rgba(255,255,255,.85);font-size:.76rem;padding:6px 14px}
-    .top .in{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-    .top a{color:rgba(255,255,255,.9);margin-left:12px}
+    .page{max-width:1190px;margin:0 auto;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.25)}
 
-    header.st-head{background:var(--blu-800);color:#fff;padding:16px 14px 18px;border-bottom:4px solid var(--red)}
-    .st-head .in{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-    .st-brand{display:flex;align-items:center;gap:12px;color:#fff;min-width:0}
-    .st-brand:hover{text-decoration:none}
-    .st-logo{width:48px;height:48px;border-radius:8px;background:#fff;padding:4px;flex:none;display:flex;align-items:center;justify-content:center}
-    .st-logo img{max-width:100%;max-height:100%;object-fit:contain}
-    .st-eyebrow{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:#f3d26b;font-weight:700}
-    .st-head h1{margin:1px 0 0;font-size:clamp(1.35rem,3vw,2rem);line-height:1.08;font-weight:900;letter-spacing:-.01em}
-    .st-actions{display:flex;gap:8px;flex-wrap:wrap}
-    .st-btn{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.12);color:#fff;padding:8px 13px;border-radius:6px;font:700 .82rem/1 var(--ui);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-    .st-btn:hover{background:rgba(255,255,255,.22);text-decoration:none}
-    .st-btn.pri{background:var(--red);border-color:var(--red)}
+    /* Striscia superiore */
+    .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 16px;font-size:.78rem;border-bottom:1px solid var(--line);background:#fff}
+    .top .l a{font-weight:700;margin-right:14px;color:#222}
+    .top .l span{color:#777;font-weight:700;margin-right:14px}
+    .top .r a{margin-left:12px;font-weight:700;color:#444}
 
-    .ticker{background:#111827;color:#f9fafb;font-size:.82rem;border-bottom:1px solid #374151}
-    .ticker .in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:7px 14px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-    .ticker .in::-webkit-scrollbar{display:none}
-    .tk-lab{flex:none;background:var(--red);color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border-radius:3px}
-    .tk-item{flex:none;color:#e5e7eb;white-space:nowrap}
-    .tk-item b{color:#fbbf24;margin-right:4px}
-    .tk-sep{opacity:.35;flex:none}
+    /* Testata verde */
+    .masthead{background:linear-gradient(#27b04d,var(--verde) 55%,var(--verde-d));padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:22px;min-width:0}
+    .wordmark{font-family:var(--serif);font-weight:900;font-size:clamp(2.4rem,7vw,4.2rem);line-height:1;letter-spacing:-.02em;color:#ececec;text-shadow:1px 1px 0 #7f8c84,2px 2px 0 #5d6a62,3px 3px 4px rgba(0,0,0,.35)}
+    .wordmark small{font-size:.5em;font-style:italic;letter-spacing:0;margin-left:2px;color:#fff}
+    .wordmark:hover{text-decoration:none}
+    .dt{color:#eaffef;font-size:.78rem;line-height:1.35}
+    .dt b{display:block;font-size:.88rem;color:#fff}
+    .tools{display:flex;gap:10px;flex-wrap:wrap}
+    .tool{display:flex;align-items:center;gap:8px;color:#fff;font-size:.74rem;font-weight:700;line-height:1.15;border:0;background:none;cursor:pointer;font-family:var(--ui);text-align:left;padding:4px 8px;border-left:1px solid rgba(255,255,255,.25)}
+    .tool i{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.28);font-style:normal;font-size:.95rem}
+    .tool:hover{text-decoration:none;background:rgba(0,0,0,.12)}
 
-    main{max-width:1120px;margin:0 auto;padding:18px 14px 48px}
+    /* Navigazione scura */
+    nav.mainnav{background:var(--nav);display:flex;flex-wrap:wrap;margin:0}
+    nav.mainnav a,nav.mainnav button{font-family:var(--serif);font-weight:700;font-size:1.02rem;color:#fff;padding:11px 14px;border:0;background:none;border-right:1px solid var(--nav-d);cursor:pointer;white-space:nowrap}
+    nav.mainnav a:hover,nav.mainnav button:hover{background:var(--nav-d);text-decoration:none}
+    nav.mainnav .on{background:var(--verde-d)}
+    nav.mainnav .spacer{flex:1;border:0}
+    nav.mainnav .ico{font-size:1.1rem;padding:9px 14px}
 
     /* Filtri */
-    .filters{background:var(--pg);border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:18px}
-    .f-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.85fr) minmax(0,.85fr);gap:8px}
-    .f-row input,.f-row select{width:100%;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font:inherit;font-size:15px}
-    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-    .chip{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 11px;font:600 .78rem/1.2 var(--ui);cursor:pointer}
-    .chip.on{background:var(--blu-800);border-color:var(--blu-800);color:#fff}
+    .filters{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr);gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fafaf8}
+    .filters input,.filters select{width:100%;min-width:0;padding:8px 10px;border:1px solid #c9c9c2;border-radius:2px;font:inherit;font-size:.9rem;background:#fff}
+    .temi{padding:8px 16px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#777;border-bottom:1px solid var(--line)}
 
-    /* Griglia prima pagina: apertura + flusso cronologico */
-    .home-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:18px;align-items:start}
-    .hero-card{display:block;background:var(--pg);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:6px;overflow:hidden;color:inherit;margin-bottom:16px}
-    .hero-card:hover{text-decoration:none;border-color:#9db7d4}
-    .hero-img{width:100%;max-height:320px;object-fit:cover;display:block;background:#e5edf6}
-    .hero-body{padding:16px 18px 18px}
-    .occh{display:inline-block;background:var(--red);color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-right:6px}
-    .cat-tag{display:inline-block;background:#e7f0f9;color:var(--blu-800);font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px}
-    .hero-body h2{margin:8px 0 6px;font-family:var(--serif);font-size:clamp(1.3rem,2.6vw,1.8rem);line-height:1.18;color:var(--blu-900);overflow-wrap:anywhere}
-    .hero-body p{margin:0 0 10px;font-family:var(--serif);font-size:.98rem;color:var(--mute)}
-    .meta{font-size:.78rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px}
+    main{padding:16px 14px 36px;min-height:60vh}
 
-    /* Lista secondaria + Flusso lanci */
-    .sec-h{font-size:.86rem;text-transform:uppercase;letter-spacing:.07em;color:var(--blu-900);border-bottom:2px solid var(--blu-800);padding-bottom:5px;margin:0 0 12px}
-    .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-    .ncard{display:block;background:var(--pg);border:1px solid var(--line);border-radius:6px;padding:12px 14px;color:inherit;content-visibility:auto;contain-intrinsic-size:auto 130px}
-    .ncard:hover{text-decoration:none;border-color:#9db7d4}
-    .ncard h3{margin:6px 0 5px;font-family:var(--serif);font-size:1.02rem;line-height:1.25;color:var(--blu-900);overflow-wrap:anywhere}
-    .ncard p{margin:0 0 8px;font-size:.86rem;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    /* Griglia a tre colonne */
+    .cols{display:grid;grid-template-columns:230px minmax(0,1fr) 230px;gap:18px;align-items:start}
+    .lab{display:inline-block;color:#fff;font-family:var(--serif);font-weight:700;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;padding:7px 14px 6px;margin-bottom:6px}
+    .lab.red{background:var(--rosso)}
+    .lab.green{background:var(--verde)}
+    .lab.grey{background:#8d9690}
 
-    .wire{background:var(--pg);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
-    .wire-item{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:inherit}
-    .wire-item:last-child{border-bottom:0}
-    .wire-item:hover{text-decoration:none}
-    .wire-item:hover b{color:var(--blu-700)}
-    .wire-time{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.74rem;font-weight:700;color:var(--red);margin-right:6px}
-    .wire-item b{font-size:.92rem;line-height:1.3;color:var(--ink);display:block;margin-top:2px;overflow-wrap:anywhere}
+    /* Ultima ora */
+    .uo a{display:flex;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start;color:#111}
+    .uo .t{flex:none;background:var(--rosso);color:#fff;font-size:.68rem;font-weight:700;padding:2px 4px;border-radius:2px;margin-top:1px;min-width:42px;text-align:center}
+    .uo b{font-family:var(--serif);font-size:.88rem;line-height:1.25}
+    .uo .more{display:block;text-align:right;font-size:.74rem;font-weight:700;color:#777;padding:9px 0;border:0}
 
-    /* Vista articolo singolo */
-    .art-wrap{max-width:780px;margin:0 auto;background:var(--pg);border:1px solid var(--line);border-top:4px solid var(--blu-800);border-radius:6px;padding:22px 24px 28px}
-    .art-back{display:inline-block;font-size:.84rem;font-weight:700;margin-bottom:12px}
-    .art-wrap h1{margin:8px 0 10px;font-family:var(--serif);font-size:clamp(1.45rem,3vw,2.1rem);line-height:1.18;color:var(--blu-900);overflow-wrap:anywhere}
-    .art-somm{font-family:var(--serif);font-size:1.08rem;font-style:italic;color:var(--mute);margin:0 0 14px}
-    .art-img{width:100%;max-height:420px;object-fit:cover;border-radius:5px;margin:14px 0}
-    .art-body{font-family:var(--serif);font-size:1.06rem;line-height:1.72;overflow-wrap:anywhere}
-    .art-body h2,.art-body h3{font-family:var(--ui);color:var(--blu-900);margin:1.3em 0 .45em}
-    .art-body p{margin:0 0 1em}
-    .art-rel{margin-top:18px;padding:12px 14px;background:var(--bg);border-left:4px solid var(--oro);border-radius:4px;font-size:.88rem}
+    /* Zoom */
+    .zoom{margin-top:22px}
+    .zoom a{display:block;padding:14px 0;border-top:1px solid var(--line);color:#111}
+    .zoom h3{margin:0 0 4px;font-family:var(--serif);font-size:1.22rem;line-height:1.15}
+    .zoom .m{font-size:.72rem;font-weight:700;color:#777;margin-bottom:4px}
+    .zoom p{margin:0;font-size:.82rem;color:#444;line-height:1.35}
 
-    .empty,.loader{background:var(--pg);border:1px dashed var(--line);border-radius:6px;padding:28px 16px;text-align:center;color:var(--mute)}
-    footer{background:var(--blu-900);color:rgba(255,255,255,.72);padding:16px 14px;font-size:.78rem;text-align:center;border-top:3px solid var(--oro)}
+    /* Centro: primopiano */
+    .centro{background:var(--grigio);padding:10px}
+    .prim{position:relative;background:#000;color:#fff;display:block;min-height:420px}
+    .prim .tab{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--verde);color:#fff;font-family:var(--serif);font-size:.74rem;font-weight:700;letter-spacing:.06em;padding:5px 24px;text-transform:uppercase;z-index:2}
+    .prim img.pi{width:100%;max-height:300px;object-fit:cover;display:block;opacity:.9}
+    .prim .pb{padding:26px 14px 18px}
+    .prim h2{margin:6px 0 12px;font-family:var(--serif);font-weight:700;font-size:clamp(1.9rem,4.4vw,3rem);line-height:1.08;color:#fff;overflow-wrap:anywhere}
+    .prim .cat{font-weight:700;font-size:.82rem;margin-bottom:8px;color:#fff}
+    .prim .cat span{color:#ccc;font-weight:400;margin-left:8px}
+    .prim p.sm{margin:0 0 12px;color:#d8d8d8;font-size:.92rem;line-height:1.4}
+    .prim ul{list-style:none;margin:0;padding:0}
+    .prim li{font-size:.8rem;font-weight:700;padding:5px 0 5px 14px;position:relative;color:#fff}
+    .prim li:before{content:"›";position:absolute;left:2px;color:var(--verde-l)}
+    .prim li a:hover{text-decoration:underline}
+    .prim:hover{text-decoration:none}
+    .pnot{padding:34px 14px 6px;color:#555}
 
-    @media (max-width:860px){
-      .home-grid{grid-template-columns:1fr}
+    .lista{padding:6px 4px 0}
+    .lista a{display:block;padding:16px 0;border-bottom:1px solid #c9c9c2;color:#111}
+    .lista h3{margin:0 0 4px;font-family:var(--serif);font-size:1.5rem;line-height:1.12;overflow-wrap:anywhere}
+    .lista .m{font-size:.72rem;color:#666;font-weight:700;margin-bottom:5px}
+    .lista p{margin:0;font-size:.9rem;color:#444}
+
+    /* Destra: blocchi categoria */
+    .dx .blk{margin-bottom:18px}
+    .tile{display:block;background:#3d3f3e linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.65));color:#fff;padding:10px 10px 9px;margin-bottom:5px;position:relative;overflow:hidden;min-height:84px;background-size:cover;background-position:center}
+    .tile b{display:block;font-size:.88rem;line-height:1.25;font-weight:700;position:relative}
+    .tile span{display:block;font-size:.72rem;color:#c9c9c4;font-weight:700;margin-top:6px;position:relative}
+    .tile:hover{text-decoration:none;filter:brightness(1.15)}
+    .box{background:#fafaf8;border:1px solid var(--line);padding:10px;margin-bottom:18px}
+
+    /* Articolo */
+    .art{max-width:800px;margin:0 auto;padding:6px 4px 20px}
+    .back{display:inline-block;font-size:.82rem;font-weight:700;color:var(--verde-d);margin-bottom:12px}
+    .art .occ{display:inline-block;background:var(--rosso);color:#fff;font-size:.68rem;font-weight:700;padding:2px 7px;text-transform:uppercase;margin-right:6px}
+    .art .ct{display:inline-block;background:var(--verde);color:#fff;font-size:.68rem;font-weight:700;padding:2px 7px;text-transform:uppercase}
+    .art h1{margin:10px 0 10px;font-family:var(--serif);font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.12;overflow-wrap:anywhere}
+    .art .som{font-family:var(--serif);font-size:1.12rem;color:#444;margin:0 0 12px}
+    .art .meta{font-size:.78rem;color:#666;display:flex;flex-wrap:wrap;gap:4px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+    .art img.im{width:100%;max-height:440px;object-fit:cover;margin:14px 0}
+    .art .corpo{font-family:var(--serif);font-size:1.08rem;line-height:1.7;overflow-wrap:anywhere;margin-top:14px}
+    .art .corpo h2,.art .corpo h3{font-family:var(--serif);margin:1.2em 0 .4em}
+    .art .corpo p{margin:0 0 1em}
+    .art .rel{margin-top:18px;padding:12px 14px;background:var(--grigio);border-left:4px solid var(--verde);font-size:.88rem}
+
+    .empty,.loader{padding:30px 16px;text-align:center;color:#666;border:1px dashed #bbb;background:#fafaf8}
+
+    footer{background:var(--nav-d);color:#dcdcd6;padding:16px;font-size:.78rem;text-align:center;border-top:4px solid var(--verde)}
+
+    @media (max-width:980px){
+      .cols{grid-template-columns:1fr}
+      .dx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
     }
     @media (max-width:640px){
-      .f-row,.cards{grid-template-columns:1fr}
-      .f-row input,.f-row select{font-size:16px}
-      .art-wrap{padding:16px 14px 22px}
+      .filters{grid-template-columns:1fr}
+      .filters input,.filters select{font-size:16px}
+      .dx{grid-template-columns:1fr}
+      nav.mainnav a,nav.mainnav button{padding:10px 10px;font-size:.92rem}
+      .tools{display:none}
     }
   </style>
 </head>
 <body>
+<div class="page">
+
   <div class="top">
-    <div class="in">
-      <span>SUPG · Agenzia di Stampa dell'Unione</span>
-      <div>
-        <a href="/index.html">Home Unione</a>
-        <a href="/gazzetta.html">Gazzetta</a>
-        <a href="/lex/normaktiv.html">NormAktiv</a>
-        <a href="/CEPU.html">CEPU</a>
-      </div>
-    </div>
+    <div class="l"><span>EDIZIONI SUPG</span><a href="/index.html">Home Unione</a><a href="/gazzetta.html">Gazzetta</a><a href="/lex/normaktiv.html">NormAktiv</a><a href="/CEPU.html">CEPU</a></div>
+    <div class="r"><a href="#redazione">Redazione</a></div>
   </div>
 
-  <header class="st-head">
-    <div class="in">
-      <a class="st-brand" href="#">
-        <div class="st-logo"><img src="https://ews-rose.vercel.app/USSEunion.png" alt="USSE" onerror="this.outerHTML='<b style=color:#0b3d6e>SUPG</b>'"></div>
-        <div>
-          <div class="st-eyebrow">Informazione e Comunicati Ufficiali</div>
-          <h1>SUPG</h1>
-        </div>
-      </a>
-      <div class="st-actions">
-        <a class="st-btn" href="#redazione">✍ Redazione</a>
-        <button type="button" class="st-btn pri" id="bReload">↻ Aggiorna</button>
-      </div>
+  <header class="masthead">
+    <div class="brand">
+      <a class="wordmark" href="#" id="home">SUPG<small>.es</small></a>
+      <div class="dt" id="dt"></div>
+    </div>
+    <div class="tools">
+      <a class="tool" href="#" onclick="document.getElementById('fQ')&&document.getElementById('fQ').focus();return false"><i>🔍</i><span>Fai la<br>ricerca</span></a>
+      <a class="tool" href="#redazione"><i>✍</i><span>La<br>redazione</span></a>
+      <button class="tool" type="button" id="bReload"><i>↻</i><span>Aggiorna<br>i lanci</span></button>
     </div>
   </header>
 
-  <div class="ticker" id="ticker" hidden>
-    <div class="in" id="tkRow"></div>
-  </div>
+  <nav class="mainnav" id="nav"></nav>
+  <div class="temi">Temi caldi ›</div>
 
   <main id="main"></main>
 
-  <footer>
-    SUPG · Notizie brevi e comunicati stampa da tutti gli Stati e le testate EWS
-  </footer>
+  <footer>SUPG.es · Notizie brevi e comunicati stampa da tutti gli Stati e le testate EWS</footer>
+</div>
 
-  <script>
-  (function () {
-    var BASE = location.protocol === 'file:' ? 'https://ews-rose.vercel.app' : '';
-    var ALL = [], curCat = '', qVal = '', fTestata = '', fLuogo = '';
-    var esc = function (t) {
-      return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
-        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-      });
-    };
-    function tsOf(v) {
-      if (!v) return 0;
-      var d = new Date(v);
-      return isNaN(d.getTime()) ? 0 : d.getTime();
-    }
-    function fmtOra(v) {
-      var ts = tsOf(v);
-      if (!ts) return String(v || '');
-      var d = new Date(ts);
-      return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() +
-        (String(v).indexOf('T') >= 0 ? ' · ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '');
-    }
-    function mdBody(s) {
-      return String(s || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(function (blk) {
-        blk = blk.trim();
-        if (!blk) return '';
-        if (/^### /.test(blk)) return '<h3>' + esc(blk.slice(4)) + '</h3>';
-        if (/^## /.test(blk)) return '<h2>' + esc(blk.slice(3)) + '</h2>';
-        return '<p>' + esc(blk).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>';
-      }).join('');
-    }
+<script>
+(function () {
+  var BASE = location.protocol === 'file:' ? 'https://ews-rose.vercel.app' : '';
+  var ALL = [], curCat = '', qVal = '', fTestata = '', fLuogo = '';
+  var esc = function (t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  function p2(n) { return ('0' + n).slice(-2); }
+  function tsOf(v) {
+    if (!v) return 0;
+    var d = new Date(v);
+    return isNaN(d.getTime()) ? 0 : d.getTime();
+  }
+  function fmtOra(v) {
+    var ts = tsOf(v);
+    if (!ts) return String(v || '');
+    var d = new Date(ts);
+    return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() +
+      (String(v).indexOf('T') >= 0 ? ' · ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) : '');
+  }
+  function hhmm(v) {
+    var ts = tsOf(v);
+    if (!ts) return '--:--';
+    var d = new Date(ts);
+    if (String(v).indexOf('T') >= 0) return p2(d.getHours()) + ':' + p2(d.getMinutes());
+    return p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
+  }
+  function mdBody(s) {
+    return String(s || '').replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(function (blk) {
+      blk = blk.trim();
+      if (!blk) return '';
+      if (/^### /.test(blk)) return '<h3>' + esc(blk.slice(4)) + '</h3>';
+      if (/^## /.test(blk)) return '<h2>' + esc(blk.slice(3)) + '</h2>';
+      return '<p>' + esc(blk).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+  function lnk(n) { return '#' + esc(encodeURIComponent(n.id)); }
 
-    function carica() {
-      var m = document.getElementById('main');
-      if (location.hash === '#redazione') { mostraRedazione(); return; }
-      m.innerHTML = '<div class="loader">Caricamento lanci in corso…</div>';
-      fetch(BASE + '/api/data?notizie=1', { cache: 'no-store' })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (j) {
-          var arr = Array.isArray(j) ? j : (j.notizie || []);
-          ALL = arr.slice().sort(function (a, b) { return tsOf(b.data) - tsOf(a.data); });
-          disegnaTicker();
-          route();
-        })
-        .catch(function (e) {
-          m.innerHTML = '<div class="empty">Impossibile caricare le notizie da <code>/api/data?notizie=1</code> (' + esc(e.message) + '). Assicurati che il file esista nel repo DATA.</div>';
-        });
-    }
+  function orologio() {
+    var g = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+    var m = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+    var d = new Date();
+    document.getElementById('dt').innerHTML = g[d.getDay()] + ', ' + d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear() +
+      '<b>' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '</b>';
+  }
 
-    function disegnaTicker() {
-      var tk = document.getElementById('ticker'), row = document.getElementById('tkRow');
-      if (!ALL.length) { tk.hidden = true; return; }
-      tk.hidden = false;
-      row.innerHTML = '<span class="tk-lab">Ultim\'ora</span>' + ALL.slice(0, 6).map(function (n) {
-        return '<a class="tk-item" href="#' + esc(encodeURIComponent(n.id)) + '"><b>' + esc(n.occhiello || n.categoria || 'NEWS') + '</b>' + esc(n.titolo) + '</a>';
-      }).join('<span class="tk-sep">|</span>');
-    }
-
-    function mostraRedazione() {
-      var m = document.getElementById('main');
-      m.innerHTML = '<p><a class="art-back" href="#">← Torna alle notizie</a></p><div class="ews-redazione" data-ist="NOTIZIE" data-testata="SUPG">Caricamento redazione…</div>';
-      var s = document.createElement('script');
-      s.src = BASE + '/api/data?lib=redazione&t=' + Date.now();
-      document.body.appendChild(s);
-    }
-
-    function mostraArticolo(id) {
-      var n = ALL.find(function (x) { return String(x.id) === id; });
-      var m = document.getElementById('main');
-      if (!n) {
-        m.innerHTML = '<div class="art-wrap"><a class="art-back" href="#">← Torna alle notizie</a><h1>Notizia non trovata</h1></div>';
-        return;
-      }
-      m.innerHTML = '<article class="art-wrap">' +
-        '<a class="art-back" href="#">← Tutte le notizie</a>' +
-        '<div>' + (n.occhiello ? '<span class="occh">' + esc(n.occhiello) + '</span>' : '') +
-        (n.categoria ? '<span class="cat-tag">' + esc(n.categoria) + '</span>' : '') + '</div>' +
-        '<h1>' + esc(n.titolo) + '</h1>' +
-        (n.sommario ? '<p class="art-somm">' + esc(n.sommario) + '</p>' : '') +
-        '<div class="meta">' +
-          '<span><b>Testata:</b> ' + esc(n.testata || 'SUPG') + '</span>' +
-          (n.luogo ? '<span><b>Luogo:</b> ' + esc(n.luogo) + '</span>' : '') +
-          (n.autore ? '<span><b>Firma:</b> ' + esc(n.autore) + '</span>' : '') +
-          '<span><b>Data:</b> ' + esc(fmtOra(n.data)) + '</span>' +
-        '</div>' +
-        (n.immagine ? '<img class="art-img" src="' + esc(n.immagine) + '" alt="" onerror="this.remove()">' : '') +
-        '<div class="art-body">' + mdBody(n.corpo) + '</div>' +
-        (n.link_correlato ? '<div class="art-rel"><b>Documento / link correlato:</b> <a href="' + esc(n.link_correlato) + '">' + esc(n.link_correlato) + ' ›</a></div>' : '') +
-      '</article>';
-    }
-
-    function mostraHome() {
-      var cats = [], tests = {}, luoghi = {};
-      ALL.forEach(function (n) {
-        if (n.categoria && cats.indexOf(n.categoria) < 0) cats.push(n.categoria);
-        if (n.testata) tests[n.testata] = 1;
-        if (n.luogo) luoghi[n.luogo] = 1;
-      });
-
-      var filt = ALL.filter(function (n) {
-        if (curCat && n.categoria !== curCat) return false;
-        if (fTestata && n.testata !== fTestata) return false;
-        if (fLuogo && n.luogo !== fLuogo) return false;
-        if (qVal) {
-          var hay = ((n.titolo || '') + ' ' + (n.sommario || '') + ' ' + (n.occhiello || '') + ' ' + (n.testata || '') + ' ' + (n.luogo || '')).toLowerCase();
-          if (hay.indexOf(qVal) < 0) return false;
-        }
-        return true;
-      });
-
-      var hero = filt.find(function (n) { return n.in_evidenza; }) || filt[0] || null;
-      var rest = hero ? filt.filter(function (n) { return n !== hero; }) : [];
-
-      var h = '<section class="filters"><div class="f-row">' +
-        '<input type="search" id="fQ" placeholder="Cerca nei lanci e comunicati…" value="' + esc(qVal) + '">' +
-        '<select id="fT"><option value="">Tutte le testate</option>' + Object.keys(tests).sort().map(function (t) { return '<option value="' + esc(t) + '"' + (t === fTestata ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-        '<select id="fL"><option value="">Tutti i luoghi</option>' + Object.keys(luoghi).sort().map(function (l) { return '<option value="' + esc(l) + '"' + (l === fLuogo ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
-        '</div><div class="chips" id="fC"><button type="button" class="chip' + (!curCat ? ' on' : '') + '" data-c="">Tutte</button>' +
-        cats.map(function (c) { return '<button type="button" class="chip' + (c === curCat ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') +
-        '</div></section>';
-
-      if (!filt.length) {
-        h += '<div class="empty">Nessuna notizia trovata con i filtri selezionati.</div>';
-      } else {
-        h += '<div class="home-grid"><div>';
-        if (hero) {
-          h += '<a class="hero-card" href="#' + esc(encodeURIComponent(hero.id)) + '">' +
-            (hero.immagine ? '<img class="hero-img" src="' + esc(hero.immagine) + '" alt="" onerror="this.remove()">' : '') +
-            '<div class="hero-body">' +
-              (hero.occhiello ? '<span class="occh">' + esc(hero.occhiello) + '</span>' : '') +
-              (hero.categoria ? '<span class="cat-tag">' + esc(hero.categoria) + '</span>' : '') +
-              '<h2>' + esc(hero.titolo) + '</h2>' +
-              (hero.sommario ? '<p>' + esc(hero.sommario) + '</p>' : '') +
-              '<div class="meta"><span>' + esc(hero.testata || 'SUPG') + '</span><span>' + esc(fmtOra(hero.data)) + '</span>' + (hero.luogo ? '<span>' + esc(hero.luogo) + '</span>' : '') + '</div>' +
-            '</div></a>';
-        }
-        if (rest.length) {
-          h += '<h2 class="sec-h">In primo piano</h2><div class="cards">' + rest.slice(0, 12).map(function (n) {
-            return '<a class="ncard" href="#' + esc(encodeURIComponent(n.id)) + '">' +
-              (n.occhiello ? '<span class="occh">' + esc(n.occhiello) + '</span>' : '') +
-              (n.categoria ? '<span class="cat-tag">' + esc(n.categoria) + '</span>' : '') +
-              '<h3>' + esc(n.titolo) + '</h3>' +
-              (n.sommario ? '<p>' + esc(n.sommario) + '</p>' : '') +
-              '<div class="meta"><span>' + esc(n.testata || 'SUPG') + '</span><span>' + esc(fmtOra(n.data)) + '</span></div>' +
-            '</a>';
-          }).join('') + '</div>';
-        }
-        h += '</div><aside><div class="wire"><h2 class="sec-h">Tutti i lanci (' + filt.length + ')</h2>' +
-          filt.slice(0, 30).map(function (n) {
-            return '<a class="wire-item" href="#' + esc(encodeURIComponent(n.id)) + '">' +
-              '<span class="wire-time">' + esc(fmtOra(n.data)) + '</span>' +
-              (n.testata ? '<span class="cat-tag">' + esc(n.testata) + '</span>' : '') +
-              '<b>' + esc(n.titolo) + '</b></a>';
-          }).join('') +
-        '</div></aside></div>';
-      }
-
-      var m = document.getElementById('main');
-      m.innerHTML = h;
-      var qEl = document.getElementById('fQ');
-      if (qEl) qEl.oninput = function () { qVal = qEl.value.trim().toLowerCase(); mostraHome(); };
-      var tEl = document.getElementById('fT');
-      if (tEl) tEl.onchange = function () { fTestata = tEl.value; mostraHome(); };
-      var lEl = document.getElementById('fL');
-      if (lEl) lEl.onchange = function () { fLuogo = lEl.value; mostraHome(); };
-      var cEl = document.getElementById('fC');
-      if (cEl) cEl.onclick = function (e) {
-        var b = e.target.closest && e.target.closest('.chip');
-        if (!b) return;
-        curCat = b.getAttribute('data-c') || '';
-        mostraHome();
-      };
-    }
-
-    function route() {
-      var h = decodeURIComponent((location.hash || '').slice(1));
-      if (h === 'redazione') { mostraRedazione(); return; }
-      if (h) { mostraArticolo(h); return; }
+  function disegnaNav() {
+    var cats = [];
+    ALL.forEach(function (n) { if (n.categoria && cats.indexOf(n.categoria) < 0) cats.push(n.categoria); });
+    var h = '<button type="button" class="ico' + (!curCat ? ' on' : '') + '" data-c="" title="Home">⌂</button>';
+    cats.forEach(function (c) {
+      h += '<button type="button" class="' + (c === curCat ? 'on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>';
+    });
+    h += '<span class="spacer"></span><a href="#redazione">Redazione</a>';
+    var nav = document.getElementById('nav');
+    nav.innerHTML = h;
+    nav.onclick = function (e) {
+      var b = e.target.closest && e.target.closest('button[data-c]');
+      if (!b) return;
+      curCat = b.getAttribute('data-c') || '';
+      location.hash = '';
       mostraHome();
+    };
+  }
+
+  function carica() {
+    var m = document.getElementById('main');
+    if (location.hash === '#redazione') { mostraRedazione(); return; }
+    m.innerHTML = '<div class="loader">Caricamento lanci in corso…</div>';
+    fetch(BASE + '/api/data?notizie=1', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var arr = Array.isArray(j) ? j : (j.notizie || []);
+        ALL = arr.slice().sort(function (a, b) { return tsOf(b.data) - tsOf(a.data); });
+        disegnaNav();
+        route();
+      })
+      .catch(function (e) {
+        m.innerHTML = '<div class="empty">Impossibile caricare le notizie da <code>/api/data?notizie=1</code> (' + esc(e.message) + '). Assicurati che il file esista nel repo DATA.</div>';
+      });
+  }
+
+  function mostraRedazione() {
+    var m = document.getElementById('main');
+    m.innerHTML = '<p><a class="back" href="#">← Torna alle notizie</a></p><div class="ews-redazione" data-ist="NOTIZIE" data-testata="SUPG">Caricamento redazione…</div>';
+    var s = document.createElement('script');
+    s.src = BASE + '/api/data?lib=redazione&t=' + Date.now();
+    document.body.appendChild(s);
+  }
+
+  function mostraArticolo(id) {
+    var n = ALL.find(function (x) { return String(x.id) === id; });
+    var m = document.getElementById('main');
+    if (!n) {
+      m.innerHTML = '<div class="art"><a class="back" href="#">← Torna alle notizie</a><h1>Notizia non trovata</h1></div>';
+      return;
+    }
+    m.innerHTML = '<article class="art">' +
+      '<a class="back" href="#">← Tutte le notizie</a>' +
+      '<div>' + (n.occhiello ? '<span class="occ">' + esc(n.occhiello) + '</span>' : '') +
+      (n.categoria ? '<span class="ct">' + esc(n.categoria) + '</span>' : '') + '</div>' +
+      '<h1>' + esc(n.titolo) + '</h1>' +
+      (n.sommario ? '<p class="som">' + esc(n.sommario) + '</p>' : '') +
+      '<div class="meta">' +
+        '<span><b>Testata:</b> ' + esc(n.testata || 'SUPG') + '</span>' +
+        (n.luogo ? '<span><b>Luogo:</b> ' + esc(n.luogo) + '</span>' : '') +
+        (n.autore ? '<span><b>Firma:</b> ' + esc(n.autore) + '</span>' : '') +
+        '<span><b>Data:</b> ' + esc(fmtOra(n.data)) + '</span>' +
+      '</div>' +
+      (n.immagine ? '<img class="im" src="' + esc(n.immagine) + '" alt="" onerror="this.remove()">' : '') +
+      '<div class="corpo">' + mdBody(n.corpo) + '</div>' +
+      (n.link_correlato ? '<div class="rel"><b>Documento / link correlato:</b> <a href="' + esc(n.link_correlato) + '">' + esc(n.link_correlato) + ' ›</a></div>' : '') +
+    '</article>';
+    window.scrollTo(0, 0);
+  }
+
+  function mostraHome() {
+    var tests = {}, luoghi = {};
+    ALL.forEach(function (n) {
+      if (n.testata) tests[n.testata] = 1;
+      if (n.luogo) luoghi[n.luogo] = 1;
+    });
+    disegnaNav();
+
+    var filt = ALL.filter(function (n) {
+      if (curCat && n.categoria !== curCat) return false;
+      if (fTestata && n.testata !== fTestata) return false;
+      if (fLuogo && n.luogo !== fLuogo) return false;
+      if (qVal) {
+        var hay = ((n.titolo || '') + ' ' + (n.sommario || '') + ' ' + (n.occhiello || '') + ' ' + (n.testata || '') + ' ' + (n.luogo || '')).toLowerCase();
+        if (hay.indexOf(qVal) < 0) return false;
+      }
+      return true;
+    });
+
+    var hero = filt.find(function (n) { return n.in_evidenza; }) || filt[0] || null;
+    var rest = hero ? filt.filter(function (n) { return n !== hero; }) : [];
+
+    var h = '<section class="filters">' +
+      '<input type="search" id="fQ" placeholder="Cerca nei lanci e comunicati…" value="' + esc(qVal) + '">' +
+      '<select id="fT"><option value="">Tutte le testate</option>' + Object.keys(tests).sort().map(function (t) { return '<option value="' + esc(t) + '"' + (t === fTestata ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+      '<select id="fL"><option value="">Tutti i luoghi</option>' + Object.keys(luoghi).sort().map(function (l) { return '<option value="' + esc(l) + '"' + (l === fLuogo ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
+      '</section><div style="height:14px"></div>';
+
+    if (!filt.length) {
+      h += '<div class="empty">Nessuna notizia trovata con i filtri selezionati.</div>';
+    } else {
+      var uo = filt.slice(0, 7);
+      var zoom = rest.slice(5, 9);
+      var lista = rest.slice(0, 12);
+
+      // Colonna sinistra
+      h += '<div class="cols"><aside>' +
+        '<div class="uo"><span class="lab red">Ultima ora</span>' +
+        uo.map(function (n) {
+          return '<a href="' + lnk(n) + '"><span class="t">' + esc(hhmm(n.data)) + '</span><b>' + esc(n.titolo) + '</b></a>';
+        }).join('') +
+        '<a class="more" href="#" onclick="window.scrollTo(0,document.body.scrollHeight);return false">› Tutte le news</a></div>';
+      if (zoom.length) {
+        h += '<div class="zoom"><span class="lab green">Zoom</span>' + zoom.map(function (n) {
+          return '<a href="' + lnk(n) + '"><h3>' + esc(n.titolo) + '</h3>' +
+            '<div class="m">' + esc([n.testata, n.luogo].filter(Boolean).join(' · ')) + '</div>' +
+            (n.sommario ? '<p>' + esc(n.sommario) + '</p>' : '') + '</a>';
+        }).join('') + '</div>';
+      }
+      h += '</aside>';
+
+      // Centro
+      h += '<section class="centro">';
+      if (hero) {
+        h += '<div class="prim"><span class="tab">Primopiano</span>' +
+          (hero.immagine ? '<img class="pi" src="' + esc(hero.immagine) + '" alt="" onerror="this.remove()">' : '') +
+          '<div class="pb"><a href="' + lnk(hero) + '"><h2>' + esc(hero.titolo) + '</h2></a>' +
+          '<div class="cat">' + esc(hero.categoria || hero.occhiello || 'Notizie') + '.<span>' + esc(fmtOra(hero.data)) + '</span></div>' +
+          (hero.sommario ? '<p class="sm">' + esc(hero.sommario) + '</p>' : '') +
+          (rest.length ? '<ul>' + rest.slice(0, 5).map(function (n) {
+            return '<li><a href="' + lnk(n) + '">' + esc((n.categoria ? n.categoria + ': ' : '') + n.titolo) + '</a></li>';
+          }).join('') + '</ul>' : '') +
+          '</div></div>';
+      }
+      if (lista.length) {
+        h += '<div class="lista">' + lista.map(function (n) {
+          return '<a href="' + lnk(n) + '"><h3>' + esc(n.titolo) + '</h3>' +
+            '<div class="m">' + esc([n.categoria, n.testata, fmtOra(n.data)].filter(Boolean).join(' · ')) + '</div>' +
+            (n.sommario ? '<p>' + esc(n.sommario) + '</p>' : '') + '</a>';
+        }).join('') + '</div>';
+      }
+      h += '</section>';
+
+      // Colonna destra: blocchi per categoria
+      var gruppi = {}, ordine = [];
+      filt.forEach(function (n) {
+        var c = n.categoria || 'Notizie';
+        if (!gruppi[c]) { gruppi[c] = []; ordine.push(c); }
+        gruppi[c].push(n);
+      });
+      h += '<aside class="dx">' + ordine.slice(0, 4).map(function (c) {
+        return '<div class="blk"><span class="lab green">' + esc(c) + '</span>' +
+          gruppi[c].slice(0, 3).map(function (n) {
+            var st = n.immagine ? ' style="background-image:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.75)),url(' + esc(encodeURI(n.immagine)) + ')"' : '';
+            return '<a class="tile" href="' + lnk(n) + '"' + st + '><b>' + esc(n.titolo) + '</b><span>' + esc(n.testata || n.luogo || c) + '</span></a>';
+          }).join('') + '</div>';
+      }).join('') + '</aside></div>';
     }
 
-    window.addEventListener('hashchange', route);
-    document.getElementById('bReload').onclick = carica;
-    carica();
-  })();
-  </script>
+    var m = document.getElementById('main');
+    m.innerHTML = h;
+    var qEl = document.getElementById('fQ');
+    if (qEl) qEl.oninput = function () {
+      qVal = qEl.value.trim().toLowerCase();
+      var pos = qEl.selectionStart;
+      mostraHome();
+      var q2 = document.getElementById('fQ');
+      if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }
+    };
+    var tEl = document.getElementById('fT');
+    if (tEl) tEl.onchange = function () { fTestata = tEl.value; mostraHome(); };
+    var lEl = document.getElementById('fL');
+    if (lEl) lEl.onchange = function () { fLuogo = lEl.value; mostraHome(); };
+  }
+
+  function route() {
+    var h = decodeURIComponent((location.hash || '').slice(1));
+    if (h === 'redazione') { mostraRedazione(); return; }
+    if (h) { mostraArticolo(h); return; }
+    mostraHome();
+  }
+
+  window.addEventListener('hashchange', route);
+  document.getElementById('bReload').onclick = carica;
+  document.getElementById('home').onclick = function () { curCat = ''; };
+  orologio();
+  setInterval(orologio, 30000);
+  carica();
+})();
+</script>
 </body>
 </html>

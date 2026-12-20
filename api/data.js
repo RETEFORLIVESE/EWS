@@ -1756,14 +1756,19 @@ const creaRedazioneNotizie = function (box) {
     token = null; ssDel(kTok); accesso.textContent = '';
     el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
-      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'stampa', scopes: ['profile.basic'], onLogin: function (res) {
+      window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'supg', scopes: ['profile.basic', 'supg.edit'], onLogin: function (res) {
         chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
           token = r.token; ssSet(kTok, token); dici(''); carica();
-        }).catch(function (e) { dici(e.message); });
+        }).catch(function (e) { dici(e.message); var rb = el('button', 'Riprova', accesso); rb.onclick = function () { dici(''); entra(); }; });
       } });
     };
     if (window.EstjiLogin) return monta();
-    var s = el('script', '', document.head); s.src = '/estji-login.js'; s.onload = monta;
+    var q = window.__estjiLoginQ;
+    if (q) { q.push([monta, function () { dici('estji-login.js non trovato sul sito.'); }]); return; }
+    q = window.__estjiLoginQ = [[monta, function () { dici('estji-login.js non trovato sul sito.'); }]];
+    var s = el('script', '', document.head); s.src = '/estji-login.js';
+    s.onload = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[0](); }); };
+    s.onerror = function () { var l = window.__estjiLoginQ || []; window.__estjiLoginQ = null; l.forEach(function (x) { x[1](); }); };
   }
   if (token) carica(); else entra();
 };
@@ -1850,11 +1855,24 @@ async function gestisciNotizie(req, res) {
     const corpo = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (corpo.azione === 'login-estji') {
       if (!corpo.id_token) { res.status(400).json({ message: 'Token Estji ID mancante.' }); return; }
-      const r = await fetch(SITO + '/api/id?azione=userinfo', { headers: { Authorization: 'Bearer ' + corpo.id_token } });
-      if (!r.ok) { res.status(401).json({ message: 'Sessione Estji ID non valida o scaduta.' }); return; }
-      const u = await r.json();
-      const nome = (u && (u.nome || u.username || u.cup)) || 'Redattore';
-      const token = firmaTokNotizie({ u: (u && (u.cup || u.sub)) || nome, nome });
+      const { createPrivateKey, createPublicKey, verify } = require('crypto');
+      const pem = (process.env.ID_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+      if (!pem) { res.status(500).json({ message: 'ID_PRIVATE_KEY non configurata.' }); return; }
+      const parts = String(corpo.id_token || '').split('.');
+      if (parts.length !== 3) { res.status(401).json({ message: 'Token Estji ID non valido.' }); return; }
+      let claims = null;
+      try {
+        const h = JSON.parse(Buffer.from(parts[0], 'base64url').toString());
+        const c = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
+        const ok = h && h.alg === 'RS256' && verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), createPublicKey(createPrivateKey(pem)), Buffer.from(parts[2], 'base64url'));
+        const iss = process.env.ESTJI_ISS || SITO;
+        const auds = [].concat((c && c.aud) || []);
+        const scopes = String((c && c.scope) || '').split(' ');
+        if (ok && c && c.iss === iss && (auds.includes('supg') || auds.includes('stampa')) && c.exp * 1000 > Date.now() && scopes.includes('supg.edit')) claims = c;
+      } catch (_) { claims = null; }
+      if (!claims) { res.status(401).json({ message: 'Accesso Estji ID non autorizzato per SUPG (serve permesso supg.edit).' }); return; }
+      const nome = claims.nick || claims.name || claims.sub || 'Redattore';
+      const token = firmaTokNotizie({ u: claims.sub || nome, nome });
       res.status(200).json({ token, nome });
       return;
     }

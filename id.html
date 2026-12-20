@@ -45,26 +45,27 @@ body{
 header{
   position:sticky;top:0;z-index:20;
   background:radial-gradient(circle at 88% -20%,rgba(201,162,39,.25),transparent 48%),linear-gradient(135deg,#021d52,#04358a 58%,#0a55d1);
-  color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px;
-  border-bottom:2px solid var(--gold);box-shadow:0 4px 18px rgba(2,20,58,.24);
+  color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 9px;
+  border-bottom:2px solid var(--gold);box-shadow:0 3px 14px rgba(2,20,58,.22);
 }
-.hi{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.hi{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
 .brand-ic{
-  width:34px;height:34px;border-radius:9px;flex:none;overflow:hidden;
-  background:#043a96;border:1px solid rgba(255,255,255,.28);box-shadow:0 2px 8px rgba(0,0,0,.22);
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;
+  width:28px;height:28px;border-radius:7px;flex:none;overflow:hidden;
+  background:#043a96;border:1px solid rgba(255,255,255,.28);box-shadow:0 2px 6px rgba(0,0,0,.2);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;
 }
 .brand-ic img{width:100%;height:100%;display:block;object-fit:cover}
 .brand-t{min-width:0}
-header h1{margin:0;font-size:1.12rem;line-height:1.15;font-weight:700;letter-spacing:.01em}
-.brand-sub{font-size:.74rem;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1{margin:0;font-size:.98rem;line-height:1.12;font-weight:700;letter-spacing:.01em}
+.brand-sub{font-size:.68rem;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hpill{flex:none;max-width:44%;min-width:0}
 .hpill{
-  flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
-  font-size:.74rem;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;
-  max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  font-size:.7rem;font-weight:700;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.24);color:#fff;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.hpill .dot{width:7px;height:7px;border-radius:50%;flex:none;background:#f5c556}
+.hpill .dot{width:6px;height:6px;border-radius:50%;flex:none;background:#f5c556}
 .hpill.ok .dot{background:#4cd08f}
 
 /* ===== LAYOUT & SURFACES ===== */
@@ -512,7 +513,6 @@ function aggiornaHeader(){
 }
 function render(){uuidMc();aggiornaHeader();
   var h="";
-  if(R&&!done&&!me)h+='<div class="m">Per confermare l\'accesso al portale, accedi con la tua identità.</div>';
   if(!me){
     h+='<div class="seg"><button type="button" class="seg-b'+(tab==="in"?" on":"")+'" data-t="in">Accedi</button><button type="button" class="seg-b'+(tab==="reg"?" on":"")+'" data-t="reg">Registrati</button></div><div class="p">';
     if(tab==="in")h+=qrBlocco()+'<label for="n">Nome in gioco</label><input id="n" autocomplete="username" value="'+esc(localStorage.getItem("estji_id_nick")||"")+'"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button id="go" style="width:100%">Accedi</button>';

@@ -28,7 +28,8 @@ export const SCOPES = {
   'ctsu.edit': [2, ['redattore_ctsu', 'amministrazione_luogo'], 'Redazione progetti CTSU'],
   'cepu.edit': [2, 'redattore_cepu', 'Redazione elezioni CEPU'],
   'ire.edit': [2, 'redattore_ire', 'Redazione IRE (registro imprese)'],
-  'corte.edit': [3, 'giudice_corte', 'Redazione della Corte Costituzionale']
+  'corte.edit': [3, 'giudice_corte', 'Redazione della Corte Costituzionale'],
+  'supg.edit': [2, ['redattore_supg', 'redattore', 'amministrazione_luogo'], 'Redazione SUPG / Notizie']
 };
 
 const SITI = ['https://ews-rose.vercel.app', 'https://rtf-rose.vercel.app'];
@@ -43,6 +44,8 @@ export const PORTALI = {
   ire:       { nome: 'IRE', origins: SITI, scopes: ['profile.basic', 'ire.edit'], codice: true },
   ctsu:      { nome: 'CTSU', origins: SITI, scopes: ['profile.basic', 'ctsu.edit'], codice: true },
   corte:     { nome: 'Corte Costituzionale', origins: SITI, scopes: ['profile.basic', 'corte.edit'], codice: true },
+  supg:      { nome: 'SUPG', origins: SITI, scopes: ['profile.basic', 'supg.edit'], codice: true },
+  stampa:    { nome: 'SUPG', origins: SITI, scopes: ['profile.basic', 'supg.edit'], codice: true },
   partito:   { nome: 'DIOPUTTANAAAA!!!A', origins: SITI, scopes: ['profile.basic'], codice: true }
 };
 
@@ -182,6 +185,7 @@ export function ruoliTecnici(p) {
     if (/Redattore CTSU/i.test(x)) r.push('redattore_ctsu');
     if (/Redattore CEPU/i.test(x)) r.push('redattore_cepu');
     if (/Redattore IRE/i.test(x)) r.push('redattore_ire');
+    if (/Redattore (SUPG|Stampa)/i.test(x)) r.push('redattore_supg');
     if (/Giudice Costituzionale|Redattore Corte/i.test(x)) r.push('giudice_corte');   // accesso alla redazione della Corte
     if (/^Generale$/i.test(String(x).trim())) r.push('generale');   // accesso a tutti i permessi (resta il livello minimo di sicurezza)
     if (/^(Staff|Admin(istrator)?|Amministratore)$/i.test(String(x).trim())) r.push('staff');   // accesso al pannello staff (non ai permessi dei portali)
