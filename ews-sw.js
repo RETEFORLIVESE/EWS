@@ -1,6 +1,6 @@
 // Service worker minimo dell'app EWS: rende installabile ews-app.html su iOS/Android/desktop.
 // Non mette mai in cache le chiamate /api e usa sempre la rete (cache solo come ripiego offline sulla shell).
-const CACHE = 'ews-app-v1';
+const CACHE = 'ews-app-v2';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {
