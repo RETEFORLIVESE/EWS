@@ -126,7 +126,7 @@
   <header class="st-head">
     <div class="in">
       <a class="st-brand" href="#">
-        <div class="st-logo"><img src="/USSEunion.png" alt="USSE" onerror="this.outerHTML='<b style=color:#0b3d6e>SUPG</b>'"></div>
+        <div class="st-logo"><img src="https://ews-rose.vercel.app/USSEunion.png" alt="USSE" onerror="this.outerHTML='<b style=color:#0b3d6e>SUPG</b>'"></div>
         <div>
           <div class="st-eyebrow">Informazione e Comunicati Ufficiali</div>
           <h1>SUPG</h1>
@@ -151,6 +151,7 @@
 
   <script>
   (function () {
+    var BASE = location.protocol === 'file:' ? 'https://ews-rose.vercel.app' : '';
     var ALL = [], curCat = '', qVal = '', fTestata = '', fLuogo = '';
     var esc = function (t) {
       return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -183,7 +184,7 @@
       var m = document.getElementById('main');
       if (location.hash === '#redazione') { mostraRedazione(); return; }
       m.innerHTML = '<div class="loader">Caricamento lanci in corso…</div>';
-      fetch('/api/data?file=notizie.json', { cache: 'no-store' })
+      fetch(BASE + '/api/data?notizie=1', { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (j) {
           var arr = Array.isArray(j) ? j : (j.notizie || []);
@@ -192,7 +193,7 @@
           route();
         })
         .catch(function (e) {
-          m.innerHTML = '<div class="empty">Impossibile caricare <code>notizie.json</code> (' + esc(e.message) + '). Assicurati che il file esista nel repo DATA.</div>';
+          m.innerHTML = '<div class="empty">Impossibile caricare le notizie da <code>/api/data?notizie=1</code> (' + esc(e.message) + '). Assicurati che il file esista nel repo DATA.</div>';
         });
     }
 
@@ -209,7 +210,7 @@
       var m = document.getElementById('main');
       m.innerHTML = '<p><a class="art-back" href="#">← Torna alle notizie</a></p><div class="ews-redazione" data-ist="NOTIZIE" data-testata="SUPG">Caricamento redazione…</div>';
       var s = document.createElement('script');
-      s.src = '/api/data?lib=redazione&t=' + Date.now();
+      s.src = BASE + '/api/data?lib=redazione&t=' + Date.now();
       document.body.appendChild(s);
     }
 
