@@ -1,0 +1,25 @@
+{
+  "name": "EWS · Portale USSE",
+  "short_name": "EWS",
+  "description": "App unica per la ricerca e tutti i portali EWS / USSE",
+  "start_url": "ews-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#051434",
+  "theme_color": "#042c73",
+  "lang": "it",
+  "icons": [
+    {
+      "src": "ews-icon-512.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "ews-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
