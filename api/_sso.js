@@ -3,7 +3,7 @@
 //   Telefono (pagina id.html, con sessione): info -> approva | rifiuta
 // Il PC tiene un segreto (verifier) che non lascia mai il browser: solo chi ha avviato la richiesta può ritirare il token.
 import crypto from 'crypto';
-import { ISS, SCOPES, PORTALI, redis, limite, ipDi, trovaId, leggiIde, sessioneId, scopeConcessi, ruoliTecnici,
+import { ISS, SCOPES, PORTALI, redis, limite, ipDi, trovaId, leggiIde, sessioneAttiva, scopeConcessi, ruoliTecnici, normalizzaIncarichi,
          firmaJwt, corpoJson, avvisa, etichetta, maskIp } from './_idstore.js';
 
 const TTL = 120;
@@ -48,16 +48,18 @@ export default async function handler(req, res) {
       await redis('DEL', chiave(c.id));   // monouso
       const p = trovaId(await leggiIde(), r.sub);
       if (!p) return err(401, 'Identità non trovata.');
+      if (p.sospeso) return err(403, 'Identità sospesa.');
       // Avviso di sicurezza: dice in quale sito è stato fatto l'accesso (stesso interruttore "avvisi su ogni accesso" del profilo)
       if (p.avvisiTutti) await avvisa(p, 'accesso-portale', 'Accesso a ' + (PORTALI[r.c] ? PORTALI[r.c].nome : r.c) + ' con Estji ID (QR' + (r.n ? ' + codice' : '') + ')'
         + (r.et ? ' da ' + r.et : '') + (r.ip ? ', IP ' + r.ip : '') + '. Se non sei stato tu, esci da tutti i dispositivi e cambia la password.');
       const iat = Math.floor(Date.now() / 1000);
+      const incarichi = normalizzaIncarichi(p.incarichi).map(x => ({ luogo: x.luogo, ruolo: x.ruolo }));
       const claims = { iss: ISS, aud: r.c, sub: p.id, jti: crypto.randomBytes(12).toString('base64url'), nick: p.nick, scope: scopeConcessi(p, r.s, r.loa).join(' '), loa: r.loa,
-        roles: ruoliTecnici(p), vote_eligible: !!p.verificato, iat, exp: iat + 600 };
+        roles: ruoliTecnici(p), incarichi, vote_eligible: !!p.verificato, iat, exp: iat + 600 };
       return res.status(200).json({ stato: 'approvata', claims, id_token: firmaJwt(claims) });
     }
     // ---- dal telefono: serve la sessione personale ----
-    const s = sessioneId(req);
+    const s = await sessioneAttiva(req);
     if (!s) return err(401, 'Accedi per continuare.');
     if (!idValido(c.id)) return err(400, 'Richiesta non valida.');
     const raw = await redis('GET', chiave(c.id));

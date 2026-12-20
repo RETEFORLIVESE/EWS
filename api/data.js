@@ -1119,18 +1119,31 @@ const creaRedazione = function (box) {
   var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
   var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
-  var R = window.RedMD, token = ssGet('red_token'), lista = [], cur = null, pulito = '';
+  var ALIAS_L = { UNIONE: 'ESTJI', 'TRD-TRN-HTR': 'TDR-TRN-HTR', 'EBHAN-KLN': 'EBHN-KLN' };
+  var normL = function (v) { var s = String(v || '').trim().toUpperCase(); return s ? (ALIAS_L[s] || s) : ''; };
+  var cfg = box.dataset || {}, org = normL(cfg.organo || '');
+  var kTok = 'red_token' + (org ? '_' + org : ''), kLuo = 'red_luoghi' + (org ? '_' + org : '');
+  var R = window.RedMD, token = ssGet(kTok), luoghi = null, lista = [], cur = null, pulito = '';
+  try { luoghi = JSON.parse(ssGet(kLuo) || 'null'); } catch (e) { luoghi = null; }
+  var glob = function () { return !Array.isArray(luoghi) || luoghi.indexOf('*') >= 0; };
   var el = function (tag, testo, padre) { var e = document.createElement(tag); if (testo) e.textContent = testo; if (padre) padre.appendChild(e); return e; };
   var stile = el('style', '.ews-redazione{padding:12px 16px}.ews-redazione select,.ews-redazione input,.ews-redazione button{font:inherit;padding:.4rem;margin:0 6px 8px 0;max-width:100%}.ews-redazione textarea{box-sizing:border-box;width:100%;height:65vh;font:14px/1.5 monospace;padding:10px}.ews-redazione .area{display:flex;flex-wrap:wrap;gap:12px}.ews-redazione .area>*{flex:1 1 320px;min-width:0}.ews-redazione .vista{height:65vh;overflow:auto;white-space:pre-wrap}.ews-redazione pre{white-space:pre-wrap}[id^=red-login-]{display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:340px;margin:24px auto;text-align:center}[id^=red-login-]>*{margin-left:auto;margin-right:auto;max-width:100%}[id^=red-login-] canvas,[id^=red-login-] img,[id^=red-login-] svg{display:block;margin:0 auto}.ews-redazione .msg{text-align:center}.ews-redazione table{width:100%;border-collapse:collapse;table-layout:fixed;white-space:pre-wrap}.ews-redazione th,.ews-redazione td{border:1px solid #bbb;padding:.4rem;vertical-align:top;word-break:break-word;overflow-wrap:break-word;overflow-wrap:anywhere}.ews-redazione .via{background:#fde3e3;color:#611;text-decoration:line-through}.ews-redazione .su{background:#e1f4e1;color:#141}.ews-redazione .msg{white-space:pre-wrap;font-weight:700}@media(max-width:380px){.ews-redazione .area{display:block}.ews-redazione textarea{display:block;width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);border-left:0;border-right:0;border-radius:0}.ews-redazione .vista{margin-top:12px}}', box);
   var accesso = el('div', '', box), editor = el('div', '', box), msg = el('p', '', box); msg.className = 'msg';
-  // ---- organo che scrive (scelto nel blocco del Builder)
-  var cfg = box.dataset || {}, org = String(cfg.organo || '').trim().toUpperCase();
-  var mio = function (a) { var l = String((a && a.luogo) || '').toUpperCase(); return !org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0); };
-  var vietato = function () { return new Error('Questa redazione può lavorare solo sugli atti di ' + org + ' (campo «luogo»).'); };
+  // ---- organo che scrive (scelto nel blocco del Builder; gerarchia rigida per amministrazione luogo)
+  var mio = function (a) {
+    var l = normL(a && a.luogo);
+    if (!glob()) return !!l && luoghi.indexOf(l) >= 0 && (!org || l === org);
+    return !org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0);
+  };
+  var vietato = function () {
+    var cons = glob() ? (org || 'tutti') : (luoghi || []).join(', ');
+    return new Error('Questa redazione può lavorare solo sugli atti di: ' + cons + ' (campo «luogo», gerarchia rigida).');
+  };
   function modello() {
-    var a = R.mdToAtto(R.modelloAtto(), null), suoi = lista.filter(function (x) { return org && String(x.luogo).toUpperCase() === org; }), u = suoi[suoi.length - 1] || {}, oggi = new Date();
+    var defOrg = org || (!glob() && luoghi && luoghi.length === 1 ? luoghi[0] : '');
+    var a = R.mdToAtto(R.modelloAtto(), null), suoi = lista.filter(function (x) { return defOrg && normL(x.luogo) === defOrg; }), u = suoi[suoi.length - 1] || {}, oggi = new Date();
     var mesi = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
-    a.luogo = org; a.categoria = cfg.categoria || ''; a.promulgatoDa = cfg.promulga || u.promulgatoDa || ''; a.immagine = cfg.stemma || u.immagine || '';
+    a.luogo = defOrg; a.categoria = cfg.categoria || ''; a.promulgatoDa = cfg.promulga || u.promulgatoDa || ''; a.immagine = cfg.stemma || u.immagine || '';
     a.dataEmanazione = oggi.getDate() + ' ' + mesi[oggi.getMonth()] + ' ' + oggi.getFullYear();
     return R.attoToMd(a);
   }
@@ -1250,7 +1263,7 @@ const creaRedazione = function (box) {
     if (c.tipo === 'atto') {
       if (c.id && JSON.stringify(atto) !== c.foto) throw conflitto;
       finale = R.mdToAtto(sorgente, c.id ? atto : null);
-      if (!finale.luogo && org) finale.luogo = org;
+      if (!finale.luogo) finale.luogo = org || (!glob() && luoghi && luoghi.length === 1 ? luoghi[0] : '');
       if (!mio(finale)) throw vietato();
       if (!finale.id) finale.id = R.idDaTitolo(finale.titolo, fresca.map(function (a) { return a.id; }));
       esito = R.valida(finale, { idOriginale: c.id, lista: fresca });
@@ -1298,14 +1311,15 @@ const creaRedazione = function (box) {
     chiama().then(function (r) { lista = r.atti; riempi(); if (!testo.value) apri({ tipo: 'atto' }, modello()); }).catch(function (e) { dici(e.message); });
   }
   function entra() {
-    token = null; ssDel('red_token');
+    token = null; luoghi = null; ssDel(kTok); ssDel(kLuo);
     accesso.textContent = '';
     var qr = el('div', '', accesso); qr.id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
       window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'normaktiv', scopes: ['profile.basic', 'normaktiv.edit'], onLogin: function (res) {
-        chiama({ azione: 'login-estji', id_token: res.id_token }).then(function (r) {
-          token = r.token; ssSet('red_token', token); dici(''); carica();
-        }).catch(function (e) { dici(e.message); });
+        chiama({ azione: 'login-estji', id_token: res.id_token, organo: org }).then(function (r) {
+          token = r.token; luoghi = Array.isArray(r.luoghi) ? r.luoghi : ['*'];
+          ssSet(kTok, token); ssSet(kLuo, JSON.stringify(luoghi)); dici(''); carica();
+        }).catch(function (e) { dici(e.message); var rb = el('button', 'Riprova con un’altra identità', accesso); rb.onclick = function () { dici(''); entra(); }; });
       } });
     };
     if (window.EstjiLogin) return monta();
@@ -1453,12 +1467,22 @@ const creaRedazioneCTSU = function (box) {
   var ssGet = function (k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
   var ssSet = function (k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} };
   var ssDel = function (k) { try { sessionStorage.removeItem(k); } catch (e) {} };
-  var token = ssGet('red_token_ctsu'), lista = [], cur = null, pulito = '';
+  var ALIAS_L = { UNIONE: 'ESTJI', 'TRD-TRN-HTR': 'TDR-TRN-HTR', 'EBHAN-KLN': 'EBHN-KLN' };
+  var normL = function (v) { var s = String(v || '').trim().toUpperCase(); return s ? (ALIAS_L[s] || s) : ''; };
+  var org = normL(cfg.organo || '');
+  var kTok = 'red_token_ctsu' + (org ? '_' + org : ''), kLuo = 'red_luoghi_ctsu' + (org ? '_' + org : '');
+  var token = ssGet(kTok), luoghi = null, lista = [], cur = null, pulito = '';
+  try { luoghi = JSON.parse(ssGet(kLuo) || 'null'); } catch (e) { luoghi = null; }
+  var glob = function () { return !Array.isArray(luoghi) || luoghi.indexOf('*') >= 0; };
   var COMUNI = ['id', 'titolo', 'categoria', 'stato', 'organo_responsabile', 'luogo'];
   var CAMPI = COMUNI.concat(CCP ? ['ambito', 'periodo_validita', 'data_approvazione', 'risorse_totali'] : ['responsabile', 'data_inizio', 'data_fine_prevista', 'data_completamento', 'budget_previsto', 'costo_effettivo'], ['sommario', 'copertina']);
   var eCCP = function (p) { return p.tipo_documento === 'piano_economico' || /piano economico/i.test(p.categoria || ''); };
-  var org = String(cfg.organo || '').toUpperCase();
-  var mio = function (p) { var l = String(p.luogo || '').toUpperCase(); return eCCP(p) === CCP && (!org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0)); };
+  var mio = function (p) {
+    var l = normL(p && p.luogo);
+    if (eCCP(p) !== CCP) return false;
+    if (!glob()) return !!l && luoghi.indexOf(l) >= 0 && (!org || l === org);
+    return !org || l === org || (cfg.sotto !== 'no' && l.indexOf(org + '-') === 0);
+  };
   var giu = function (t) { return String(t == null ? '' : t).replace(/\\/g, '\\\\').replace(/\n/g, '\\n'); };
   var su = function (t) { return t.replace(/\\(\\|n)/g, function (m, c) { return c === 'n' ? '\n' : '\\'; }); };
 
@@ -1544,8 +1568,8 @@ const creaRedazioneCTSU = function (box) {
   }
   function apri(c, md) { cur = c; testo.value = pulito = md; dici(''); anteprima(); }
   function modello() {
-    var oggi = String(new Date().getFullYear());
-    apri({}, inTesto({ categoria: CCP ? 'Piano economico statale' : (cfg.categoria || ''), stato: CCP ? 'In elaborazione' : 'In progettazione', organo_responsabile: cfg.promulga || (CCP ? '' : 'CTSU'), luogo: org, periodo_validita: CCP ? 'Annuale ' + oggi : '',
+    var oggi = String(new Date().getFullYear()), defOrg = org || (!glob() && luoghi && luoghi.length === 1 ? luoghi[0] : '');
+    apri({}, inTesto({ categoria: CCP ? 'Piano economico statale' : (cfg.categoria || ''), stato: CCP ? 'In elaborazione' : 'In progettazione', organo_responsabile: cfg.promulga || (CCP ? '' : 'CTSU'), luogo: defOrg, periodo_validita: CCP ? 'Annuale ' + oggi : '',
       sezioni: [{ tipo: 'sezione', titolo: CCP ? 'Obiettivi del piano' : 'Descrizione', commi: [{ testo: 'Scrivi qui il primo comma.', sottocommi: [] }] }] }));
   }
   function riempi() { scelta.textContent = ''; el('option', 'Scegli da modificare…', scelta).value = ''; lista.filter(mio).forEach(function (p) { el('option', p.titolo || p.id, scelta).value = p.id; }); }
@@ -1586,11 +1610,14 @@ const creaRedazioneCTSU = function (box) {
     chiama().then(function (r) { lista = r.progetti || []; riempi(); if (!testo.value) modello(); }).catch(errore);
   }
   function entra() {
-    token = null; ssDel('red_token_ctsu'); accesso.textContent = '';
+    token = null; luoghi = null; ssDel(kTok); ssDel(kLuo); accesso.textContent = '';
     el('div', '', accesso).id = 'red-login-' + (window.__rl = (window.__rl || 0) + 1);
     var monta = function () {
       window.EstjiLogin.mount('#' + box.querySelector('[id^=red-login-]').id, { clientId: 'ctsu', scopes: ['profile.basic', 'ctsu.edit'], onLogin: function (res) {
-        chiama({ azione: 'estji', id_token: res.id_token }).then(function (r) { token = r.token; ssSet('red_token_ctsu', token); dici(''); carica(); }).catch(errore);
+        chiama({ azione: 'estji', id_token: res.id_token, organo: org }).then(function (r) {
+          token = r.token; luoghi = Array.isArray(r.luoghi) ? r.luoghi : ['*'];
+          ssSet(kTok, token); ssSet(kLuo, JSON.stringify(luoghi)); dici(''); carica();
+        }).catch(function (e) { errore(e); var rb = el('button', 'Riprova con un’altra identità', accesso); rb.onclick = function () { dici(''); entra(); }; });
       } });
     };
     if (window.EstjiLogin) return monta();

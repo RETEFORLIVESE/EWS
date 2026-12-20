@@ -14,7 +14,7 @@ export const STATI = {
   'Ile de USSE': { cod: 'IDU', sezioni: ['Sezione 01'] }
 };
 
-// permesso: [livello minimo, ruolo richiesto, descrizione]
+// permesso: [livello minimo, ruolo richiesto (o elenco di ruoli accettati), descrizione]
 export const SCOPES = {
   'id.session': [3, 'cittadino', "Accesso a Estji ID (sessione personale)"],
   'profile.basic': [1, 'cittadino', 'Nome e ID'],
@@ -24,8 +24,8 @@ export const SCOPES = {
   'normaktiv.sign': [3, 'delegato', 'Firma di atti normativi'],
   'agency.manage': [2, 'dirigente_agenzia', 'Gestione agenzia'],
   'unitext.edit': [2, 'redattore', 'Redazione UniText'],
-  'normaktiv.edit': [2, 'redattore', 'Redazione atti NormAktiv'],
-  'ctsu.edit': [2, 'redattore_ctsu', 'Redazione progetti CTSU'],
+  'normaktiv.edit': [2, ['redattore', 'amministrazione_luogo'], 'Redazione atti NormAktiv'],
+  'ctsu.edit': [2, ['redattore_ctsu', 'amministrazione_luogo'], 'Redazione progetti CTSU'],
   'cepu.edit': [2, 'redattore_cepu', 'Redazione elezioni CEPU'],
   'ire.edit': [2, 'redattore_ire', 'Redazione IRE (registro imprese)'],
   'corte.edit': [3, 'giudice_corte', 'Redazione della Corte Costituzionale']
@@ -90,28 +90,58 @@ export function passwordOk(pw, rec) {
 }
 
 /* ---------- luoghi (organi.json, stessa logica di CA.html) ---------- */
-// "luoghi" può essere piatto o raggruppato: l'ID si cerca a qualsiasi profondità.
+// Alias canonici per disallineamenti noti tra id_organo e luogo in organi.json
+export const ALIAS_LUOGO = { UNIONE: 'ESTJI', 'TRD-TRN-HTR': 'TDR-TRN-HTR', 'EBHAN-KLN': 'EBHN-KLN' };
+export function normLuogo(cod) {
+  const s = String(cod || '').trim().toUpperCase();
+  return s ? (ALIAS_LUOGO[s] || s) : '';
+}
+export const RUOLI_INCARICO = ['amministrazione'];
+export function normalizzaIncarichi(arr) {
+  const visti = new Set(), out = [];
+  for (const x of (Array.isArray(arr) ? arr : [])) {
+    if (!x || typeof x !== 'object') continue;
+    const luogo = normLuogo(x.luogo);
+    const ruolo = String(x.ruolo || '').trim().toLowerCase();
+    if (!luogo || !RUOLI_INCARICO.includes(ruolo)) continue;
+    const k = luogo + '|' + ruolo;
+    if (visti.has(k)) continue;
+    visti.add(k);
+    out.push({ luogo, luogoNome: String(x.luogoNome || '').trim().slice(0, 80), ruolo });
+  }
+  return out;
+}
+export function luoghiAmministrati(p) {
+  return [...new Set(normalizzaIncarichi(p && p.incarichi).filter(x => x.ruolo === 'amministrazione').map(x => x.luogo))];
+}
+
+// "luoghi" può essere piatto o raggruppato: l'ID si cerca a qualsiasi profondità (anche con alias canonici).
 export async function trovaLuogo(id) {
   if (!id) return null;
+  const target = normLuogo(id);
   const dati = await leggiFileJson('organi.json', { luoghi: {} });
   const eVoce = v => typeof v === 'string' || (v && typeof v === 'object' && typeof v.nome === 'string');
   // g = gruppo di primo livello sotto "luoghi" (lo stato sociale), come in id.html
   const cerca = (c, g) => {
     if (!c || typeof c !== 'object') return null;
-    if (Object.prototype.hasOwnProperty.call(c, id) && eVoce(c[id])) return { v: c[id], g };
     for (const k of Object.keys(c)) {
       const v = c[k];
-      if (v && typeof v === 'object' && !eVoce(v)) { const t = cerca(v, g || k); if (t) return t; }
+      if (eVoce(v)) {
+        if (k === id || normLuogo(k) === target) return { id: normLuogo(k), v, g };
+      } else if (v && typeof v === 'object') {
+        const t = cerca(v, g || k);
+        if (t) return t;
+      }
     }
     return null;
   };
   const t = cerca(dati && dati.luoghi, '');
   if (!t) return null;
   // Lo stato si ricava dal prefisso dell'ID (ELIN-TLN-NII-TEG -> ELIN -> livello_statale), mai dal gruppo ("assemblee_locali" non è uno stato).
-  const ALIAS = { TRD: 'TDR', EBHAN: 'EBHN', BSHSX: 'BSHS' };   // prefissi con refusi presenti in organi.json
-  const pre = String(id).split('-')[0], sv = ((dati.luoghi || {}).livello_statale || {})[ALIAS[pre] || pre];
+  const ALIAS = { TRD: 'TDR', EBHAN: 'EBHN', BSHSX: 'BSHS', EFA: 'EFAL' };   // prefissi con refusi presenti in organi.json
+  const pre = String(t.id).split('-')[0], sv = ((dati.luoghi || {}).livello_statale || {})[ALIAS[pre] || pre];
   const v = t.v, stato = (typeof v === 'object' && (v.stato || v.statoSociale || v.stato_sociale)) || (typeof sv === 'string' ? sv : sv && sv.nome) || '';
-  return { id, nome: typeof v === 'string' ? v : v.nome, stato: String(stato).replace(/_/g, ' ') };
+  return { id: t.id, nome: typeof v === 'string' ? v : v.nome, stato: String(stato).replace(/_/g, ' ') };
 }
 
 /* ---------- CUP: CCC-XXX-GG-M-AA-SSS ---------- */
@@ -158,13 +188,18 @@ export function ruoliTecnici(p) {
     if (/Dirigente/i.test(x)) r.push('dirigente_agenzia');
     if (/Presidente|Delegato/i.test(x)) r.push('delegato');
   });
+  if (luoghiAmministrati(p).length) r.push('amministrazione_luogo');
   return r;
 }
 export function scopeConcessi(p, richiesti, loa) {
   if (p.sospeso) return [];   // identità sospesa dallo staff: nessun permesso
   const r = ruoliTecnici(p);
   const generale = r.includes('generale');   // il ruolo "Generale" soddisfa il ruolo richiesto da qualsiasi permesso
-  return richiesti.filter(s => SCOPES[s] && (p.verificato || s === 'id.session') && (generale || r.includes(SCOPES[s][1])) && loa >= SCOPES[s][0]);
+  return richiesti.filter(s => {
+    if (!SCOPES[s] || (!p.verificato && s !== 'id.session') || loa < SCOPES[s][0]) return false;
+    const req = [].concat(SCOPES[s][1]);
+    return generale || req.some(x => r.includes(x));
+  });
 }
 
 /* ---------- sessione personale (diversa da quella delle redazioni) ---------- */

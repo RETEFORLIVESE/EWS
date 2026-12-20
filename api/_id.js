@@ -5,13 +5,13 @@
 // Ruolo, CUP, verificato, uuid NON si leggono mai dalla richiesta: li decide il sistema / lo staff (ide.json).
 // Sessioni, avvisi, verifica Discord e pannello staff stanno in api/idx.js.
 import { verificaJwt, redis, trovaLuogo, leggiIde, scriviIde, trovaId, nuovoHash, passwordOk, nuovoCup, creaSessione, sessioneAttiva, registraAccesso, revocaSessioni,
-         discordAttivo, eStaff, limite, ipDi, ruoliTecnici, corpoJson } from './_idstore.js';
+         discordAttivo, eStaff, limite, ipDi, ruoliTecnici, normalizzaIncarichi, corpoJson } from './_idstore.js';
 
 const str = (v, max) => (typeof v === 'string' ? v.trim() : '').slice(0, max);
 export const profilo = p => ({ id: p.id, cup: p.cup, nick: p.nick, discord: p.discord, discordVerificato: !!p.discordVerificato, stato: p.stato, sezione: p.sezione, residenza: p.residenza, residenzaNome: p.residenzaNome, uuid: p.uuid,
   statoSociale: p.statoSociale || '', indirizzo: p.indirizzo || '', delegazione: p.delegazione || '', emissioneId: p.emissioneId, emissioneFisc: p.emissioneFisc, emissioneElet: p.emissioneElet,
   revocati: p.revocati || {}, avvisiTutti: !!p.avvisiTutti, staff: eStaff(p),
-  ruoli: p.ruoli || [], ruoliTecnici: ruoliTecnici(p), verificato: !!p.verificato, iscritto: p.iscritto, tf: !!p.tf, haPassword: !!p.password });
+  ruoli: p.ruoli || [], ruoliTecnici: ruoliTecnici(p), incarichi: normalizzaIncarichi(p.incarichi), verificato: !!p.verificato, iscritto: p.iscritto, tf: !!p.tf, haPassword: !!p.password });
 const msgSospeso = p => 'Questa identità è sospesa' + (p.sospesoMotivo ? ': ' + p.sospesoMotivo : '') + '. Contatta lo staff.';
 
 export default async function handler(req, res) {
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
       if (ide.identita.some(p => discordVer ? (p.discordId === discordId || (p.discordVerificato && p.discord === discord)) : p.discord === discord)) return err(409, 'Questo account Discord ha già un\'identità.');
       if (ide.identita.some(p => p.nick.toLowerCase() === nick.toLowerCase())) return err(409, 'Il nome in gioco è già registrato.');
       const p = { id: 'EST-' + new Date().getFullYear() + '-' + String(ide.identita.length + 1).padStart(6, '0'), cup: '', nick, discord, discordId, discordVerificato: discordVer, uuid: '',
-        residenza: luogo.id, residenzaNome: luogo.nome, statoSociale: luogo.stato, stato: luogo.nome, sezione: '', indirizzo: str(c.indirizzo, 80), delegazione: str(c.delegazione, 2).toLowerCase(), ruoli: [], verificato: false, iscritto: new Date().toISOString().slice(0, 10), password: nuovoHash(c.password), tf: false };
+        residenza: luogo.id, residenzaNome: luogo.nome, statoSociale: luogo.stato, stato: luogo.nome, sezione: '', indirizzo: str(c.indirizzo, 80), delegazione: str(c.delegazione, 2).toLowerCase(), ruoli: [], incarichi: [], verificato: false, iscritto: new Date().toISOString().slice(0, 10), password: nuovoHash(c.password), tf: false };
       p.cup = nuovoCup(p, ide);
       ide.identita.push(p);
       await scriviIde(ide, 'Nuova identità ' + p.id);

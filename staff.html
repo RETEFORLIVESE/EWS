@@ -40,7 +40,7 @@ table{width:100%;border-collapse:collapse;font-size:.85rem}td,th{padding:6px 8px
 <script>
 var tok=null;try{tok=localStorage.getItem("estji_id_tok")}catch(e){}
 var $=function(s,r){return(r||document).querySelector(s)},esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var S={tab:"id",q:"",filtro:"tutti",pag:0,lista:null,aperto:null,det:null,stat:null,reg:null,msg:null,temp:null};
+var S={tab:"id",q:"",filtro:"tutti",pag:0,lista:null,aperto:null,det:null,stat:null,reg:null,msg:null,temp:null,isSuper:false,luoghi:null,lerr:null};
 function api(b){return fetch("/api/idx",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(d){if(!r.ok){var e=new Error(d.error||"Errore "+r.status);e.status=r.status;throw e}return d})})}
 function dt(t){var d=new Date(t),z=function(n){return("0"+n).slice(-2)};return z(d.getDate())+"/"+z(d.getMonth()+1)+"/"+d.getFullYear()+" "+z(d.getHours())+":"+z(d.getMinutes())}
 function msg(){return S.msg?'<div class="m '+S.msg[0]+'">'+esc(S.msg[1])+'</div>':""}
@@ -48,12 +48,26 @@ function negato(m){$("#app").innerHTML='<div class="p"><h2>Accesso non consentit
 function fail(e){if(e.status===401||e.status===403)return negato(e.message);S.msg=["bad",e.message];draw()}
 function azione(b,ok){S.msg=null;return api(b).then(function(d){if(ok)S.msg=["ok",ok(d)];return d}).catch(function(e){if(e.status===401)return negato(e.message);S.msg=["bad",e.message]})}
 
-function carica(){return api({azione:"staff-lista",q:S.q,filtro:S.filtro,pagina:S.pag}).then(function(d){S.lista=d;draw()}).catch(fail)}
-function apri(id){if(S.aperto===id){S.aperto=null;S.det=null;return draw()}S.aperto=id;S.det=null;S.temp=null;S.msg=null;draw();
-  api({azione:"staff-dettaglio",id:id}).then(function(d){S.det=d.identita;draw()}).catch(fail)}
-function rinfresca(){var id=S.aperto;return Promise.all([carica(),id?api({azione:"staff-dettaglio",id:id}).then(function(d){S.det=d.identita}):0]).then(draw).catch(fail)}
+var LGRP=[["livello_federale","Livello federale"],["livello_statale","Livello statale"],["citta_principali","Città principali"],["distretti","Distretti"],["assemblee_locali","Assemblee locali"],["assemblee_lavorative","Assemblee lavorative"],["libere_associazioni","Libere associazioni"]];
+var ALIAS_L={UNIONE:"ESTJI","TRD-TRN-HTR":"TDR-TRN-HTR","EBHAN-KLN":"EBHN-KLN"};
+function normL(v){var x=String(v||"").trim().toUpperCase();return x?(ALIAS_L[x]||x):""}
+function caricaLuoghi(){return fetch("/api/organi",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
+  var out=[],L=(j&&j.luoghi)||{},visti={};
+  var addG=function(k,lab){var g=L[k];if(!g||typeof g!=="object")return;var items=[];
+    Object.keys(g).forEach(function(id){var v=g[id],nm=typeof v==="string"?v:(v&&typeof v==="object"&&v.nome)||"",cid=normL(id);
+      if(!cid||!nm||visti[cid])return;visti[cid]=1;items.push({id:cid,nome:nm})});
+    if(items.length){items.sort(function(a,b){return a.nome.localeCompare(b.nome,"it")});out.push({lab:lab,items:items})}};
+  LGRP.forEach(function(x){addG(x[0],x[1])});
+  Object.keys(L).forEach(function(k){if(!LGRP.some(function(x){return x[0]===k}))addG(k,k.replace(/_/g," "))});
+  S.luoghi=out;draw()}).catch(function(e){S.lerr=e.message;draw()})}
+function optLuoghi(){if(!S.luoghi)return"";return S.luoghi.map(function(g){return'<optgroup label="'+esc(g.lab)+'">'+g.items.map(function(l){return'<option value="'+esc(l.id)+'">'+esc(l.nome)+' ('+esc(l.id)+')</option>'}).join("")+'</optgroup>'}).join("")}
 
-function tag(x){return(x.verificato?'<span class="tag ok">verificata</span>':'<span class="tag">da verificare</span>')+(x.sospeso?'<span class="tag bad">sospesa</span>':'')+(x.staff?'<span class="tag st">staff</span>':'')+(x.discordVerificato?'<span class="tag ok">Discord ✓</span>':'')}
+function carica(){return api({azione:"staff-lista",q:S.q,filtro:S.filtro,pagina:S.pag}).then(function(d){S.lista=d;if(typeof d.super==="boolean")S.isSuper=d.super;draw()}).catch(fail)}
+function apri(id){if(S.aperto===id){S.aperto=null;S.det=null;return draw()}S.aperto=id;S.det=null;S.temp=null;S.msg=null;draw();
+  api({azione:"staff-dettaglio",id:id}).then(function(d){if(typeof d.super==="boolean")S.isSuper=d.super;S.det=d.identita;draw()}).catch(fail)}
+function rinfresca(){var id=S.aperto;return Promise.all([carica(),id?api({azione:"staff-dettaglio",id:id}).then(function(d){if(typeof d.super==="boolean")S.isSuper=d.super;S.det=d.identita}):0]).then(draw).catch(fail)}
+
+function tag(x){var inc=x.incarichi||[];return(x.verificato?'<span class="tag ok">verificata</span>':'<span class="tag">da verificare</span>')+(x.sospeso?'<span class="tag bad">sospesa</span>':'')+(x.staff?'<span class="tag st">staff</span>':'')+(x.discordVerificato?'<span class="tag ok">Discord ✓</span>':'')+(inc.length?'<span class="tag">amm: '+esc(inc.slice(0,3).map(function(i){return i.luogo}).join(", ")+(inc.length>3?"…":""))+'</span>':'')}
 function dettaglio(x){
   if(!x)return'<div class="det"><span class="mute">Caricamento…</span></div>';
   var D=[["id","Carta d\'Identità","emissioneId"],["fisc","Tessera fiscale","emissioneFisc"],["elet","Tessera elettorale","emissioneElet"]];
@@ -62,6 +76,13 @@ function dettaglio(x){
   h+='<h3>Verifica e stato</h3><div class="acts"><button data-a="verifica" data-v="'+(x.verificato?0:1)+'">'+(x.verificato?"Rimuovi verifica":"Verifica identità")+'</button></div>';
   h+='<div class="acts" style="margin-top:8px"><input id="mot" placeholder="Motivo (per la sospensione)" maxlength="120" value="'+esc(x.sospesoMotivo||"")+'" style="flex:1 1 200px;width:auto"><button class="'+(x.sospeso?"alt":"bad")+'" data-a="sospendi" data-v="'+(x.sospeso?0:1)+'">'+(x.sospeso?"Riattiva":"Sospendi")+'</button></div>';
   h+='<h3>Ruoli e cariche</h3><div class="acts"><input id="ruo" value="'+esc((x.ruoli||[]).join(", "))+'" placeholder="es. Redattore Wiki, Delegato" style="flex:1 1 220px;width:auto"><button data-a="ruoli">Salva ruoli</button></div><p class="mute">Separati da virgola. "Staff" e "Generale" li assegna solo un super-amministratore.</p>';
+  var inc=x.incarichi||[];
+  h+='<h3>Incarichi sui luoghi (gerarchia rigida)</h3>';
+  h+=inc.length?inc.map(function(c){return'<div class="row" style="cursor:default"><span><b>'+esc(c.ruolo)+'</b> · '+esc(c.luogoNome||c.luogo)+' <span class="tag">'+esc(c.luogo)+'</span></span>'+(S.isSuper?'<button class="alt" data-a="inc-del" data-l="'+esc(c.luogo)+'" data-r="'+esc(c.ruolo)+'">Rimuovi</button>':'')+'</div>'}).join(""):'<p class="mute">Nessun incarico sui luoghi assegnato.</p>';
+  if(S.isSuper){
+    if(S.luoghi&&S.luoghi.length)h+='<div class="acts" style="margin-top:8px"><select id="inc-l" style="flex:2 1 220px;width:auto">'+optLuoghi()+'</select><select id="inc-r" style="flex:1 1 140px;width:auto"><option value="amministrazione">Amministrazione</option></select><button data-a="inc-add">Assegna</button></div>';
+    else h+='<p class="mute">'+(S.lerr?'Impossibile caricare i luoghi: '+esc(S.lerr):'Caricamento luoghi…')+'</p>';
+  }else h+='<p class="mute">Solo un super-amministratore può assegnare o rimuovere incarichi sui luoghi.</p>';
   h+='<h3>Documenti</h3>'+D.map(function(d){var rev=x.revocati&&x.revocati[d[2]];return'<div class="row" style="cursor:default"><span><b>'+d[1]+'</b>'+(rev?' <span class="tag bad">revocato</span>':'')+'<br><span class="mute">emesso il '+esc(x[d[2]]||x.iscritto||"—")+'</span></span><span class="acts"><button class="alt" data-a="doc" data-d="'+d[0]+'" data-o="'+(rev?"ripristina":"revoca")+'">'+(rev?"Ripristina":"Revoca")+'</button><button class="alt" data-a="doc" data-d="'+d[0]+'" data-o="rinnova">Rinnova</button></span></div>'}).join("");
   h+='<h3>Sicurezza</h3><p class="mute">Sessioni attive: '+(x.sessioni.length?x.sessioni.map(function(s){return esc(s.etichetta)+" ("+esc(s.ip)+", "+dt(s.creata)+")"}).join("; "):"nessuna")+'</p><div class="acts"><button class="alt" data-a="sessioni">Chiudi tutte le sessioni</button><button class="alt" data-a="reset">Reimposta password</button></div>';
   if(S.temp)h+='<div class="m ok">Password temporanea (mostrata una sola volta, comunicala all\'utente e fagliela cambiare):<br><span class="mono">'+esc(S.temp)+'</span></div>';
@@ -99,11 +120,17 @@ document.addEventListener("click",function(e){
   else if(a==="sospendi"){var sosp=t.dataset.v==="1";if(sosp&&!confirm("Sospendere "+x.nick+"? Verrà disconnesso e non potrà più accedere."))return;
     go({azione:"staff-sospendi",valore:sosp,motivo:$("#mot").value},function(){return sosp?"Identità sospesa.":"Identità riattivata."})}
   else if(a==="ruoli")go({azione:"staff-ruoli",ruoli:$("#ruo").value.split(",").map(function(r){return r.trim()}).filter(Boolean)},function(){return"Ruoli aggiornati."});
+  else if(a==="inc-add"){var l=$("#inc-l")?$("#inc-l").value:"",r=$("#inc-r")?$("#inc-r").value:"amministrazione";if(!l)return;
+    var cur=(x.incarichi||[]).map(function(i){return{luogo:i.luogo,ruolo:i.ruolo}});cur.push({luogo:l,ruolo:r});
+    go({azione:"staff-incarichi",incarichi:cur},function(){return"Incarico assegnato: "+r+" su "+l+"."})}
+  else if(a==="inc-del"){var dl=t.dataset.l,dr=t.dataset.r;if(!confirm("Rimuovere l'incarico "+dr+" su "+dl+"?"))return;
+    var nxt=(x.incarichi||[]).filter(function(i){return!(i.luogo===dl&&i.ruolo===dr)}).map(function(i){return{luogo:i.luogo,ruolo:i.ruolo}});
+    go({azione:"staff-incarichi",incarichi:nxt},function(){return"Incarico rimosso."})}
   else if(a==="doc"){var o=t.dataset.o;if(o==="revoca"&&!confirm("Revocare il documento? L\'utente non potrà rinnovarlo."))return;
     go({azione:"staff-documento",documento:t.dataset.d,op:o},function(){return"Documento: "+o+" eseguito."})}
   else if(a==="sessioni"){if(!confirm("Chiudere tutte le sessioni di "+x.nick+"?"))return;go({azione:"staff-revoca-sessioni"},function(d){return d.chiuse+" sessioni chiuse."})}
   else if(a==="reset"){if(!confirm("Reimpostare la password di "+x.nick+"? Le sue sessioni verranno chiuse."))return;
     azione({azione:"staff-reset-password",id:id},function(){return"Password reimpostata."}).then(function(d){if(d&&d.password)S.temp=d.password;rinfresca()})}
 });
-if(!tok)negato("Non hai effettuato l\'accesso.");else carica();
+if(!tok)negato("Non hai effettuato l\'accesso.");else{caricaLuoghi();carica()}
 </script></body></html>

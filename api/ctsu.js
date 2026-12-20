@@ -15,7 +15,7 @@
 import crypto from 'crypto';
 import { leggiFileJson, scriviFileJson } from './_github.js';
 import { creaToken, sessioneDaRichiesta } from './_sessione.js';
-import { verificaIdToken, haScope } from './_estji-verifica.js';
+import { verificaIdToken, haScope, accessoRedazione, sessioneGlobale, verificaModificheLuogo } from './_estji-verifica.js';
 
 const FILE = 'ctsu.json';
 const MAX_PROGETTI = 500;
@@ -77,14 +77,32 @@ async function gestisciLogin(corpo, res) {
 }
 
 // Accesso con Estji ID (QR): verifica firma RS256, portale (aud = 'ctsu') e permesso 'ctsu.edit'.
-// Il token emesso ha ambito 'ctsu': vale solo per questa API, non apre le altre redazioni.
+// Il token emesso ha ambito 'ctsu' (+ luoghi autorizzati): vale solo per questa API, non apre le altre redazioni.
 async function gestisciEstji(corpo, res) {
   let c;
   try { c = await verificaIdToken(corpo.id_token, 'ctsu'); }
   catch (e) { return res.status(502).json({ success: false, error: 'Estji ID non raggiungibile: riprova tra poco.' }); }
   if (!c || !c.nick) return res.status(401).json({ success: false, error: 'Accesso Estji ID non valido o scaduto.' });
-  if (!haScope(c, 'ctsu.edit')) return res.status(403).json({ success: false, error: 'Questa identità non è abilitata alla redazione CTSU.' });
-  return res.status(200).json({ success: true, token: creaToken(c.nick, 'ctsu'), username: c.nick });
+  if (!haScope(c, 'ctsu.edit')) {
+    const rs = Array.isArray(c.roles) ? c.roles : [];
+    const haRuolo = rs.includes('redattore_ctsu') || rs.includes('generale') || rs.includes('amministrazione_luogo');
+    const msg = haRuolo && !c.vote_eligible
+      ? 'Hai i permessi di redazione CTSU, ma il tuo Estji ID è ancora "In verifica": serve la verifica dello staff.'
+      : 'Questa identità non è abilitata alla redazione CTSU (serve Redattore CTSU, Generale o amministrazione del luogo).';
+    return res.status(403).json({ success: false, error: msg });
+  }
+  const acc = accessoRedazione(c, ['redattore_ctsu'], corpo && corpo.organo);
+  if (!acc.ok) {
+    const msg = acc.motivo === 'luogo-negato'
+      ? `Accesso negato: per questa redazione serve il ruolo "amministrazione" sul luogo ${acc.richiesto}.`
+      : 'Questa identità non è abilitata alla redazione CTSU.';
+    return res.status(403).json({ success: false, error: msg });
+  }
+  return res.status(200).json({
+    success: true,
+    token: creaToken(c.nick, 'ctsu', acc.luoghi),
+    username: c.nick, luoghi: acc.luoghi, globale: acc.globale
+  });
 }
 
 async function gestisciSalva(req, corpo, res) {
@@ -94,9 +112,18 @@ async function gestisciSalva(req, corpo, res) {
   if (errore) return res.status(400).json({ error: errore });
   try {
     // conserva eventuali altri campi già presenti nel file, aggiorna solo "progetti"
-    let attuale = {};
-    try { const r = await leggiFileJson(FILE, { progetti: [] }); if (r && !Array.isArray(r)) attuale = r; } catch (e) { /* file nuovo */ }
-    await scriviFileJson(FILE, { ...attuale, progetti: corpo.progetti }, `Aggiornamento progetti CTSU (${sessione.username})`);
+    let attuale = {}, vecchi = [];
+    try {
+      const r = await leggiFileJson(FILE, { progetti: [] });
+      vecchi = estraiProgetti(r);
+      if (r && !Array.isArray(r)) attuale = r;
+    } catch (e) { /* file nuovo */ }
+    if (!sessioneGlobale(sessione)) {
+      const errLuogo = verificaModificheLuogo(vecchi, corpo.progetti, sessione);
+      if (errLuogo) return res.status(403).json({ error: errLuogo });
+    }
+    const tag = !sessioneGlobale(sessione) ? ` · ${sessione.luoghi.join(',')}` : '';
+    await scriviFileJson(FILE, { ...attuale, progetti: corpo.progetti }, `Aggiornamento progetti CTSU (${sessione.username}${tag})`);
     return res.status(200).json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: 'Errore salvataggio: ' + e.message });

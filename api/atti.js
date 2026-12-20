@@ -12,7 +12,7 @@
 
 import { leggiFileJson, scriviFileJson } from './_github.js';
 import { creaToken, sessioneDaRichiesta } from './_sessione.js';
-import { verificaIdToken, haScope } from './_estji-verifica.js';
+import { verificaIdToken, haScope, accessoRedazione, sessioneGlobale, luogoConsentito, verificaModificheLuogo } from './_estji-verifica.js';
 
 // ⚠️ Stessa nota di sempre: valuta di spostare queste credenziali in
 // REDAZIONE_USER_ATTI / REDAZIONE_PASSWORD_ATTI quando vorrai occupartene.
@@ -52,6 +52,7 @@ async function gestisciGet(req, res) {
             let redazione = null;
             try { redazione = sessioneDaRichiesta(req, 'normaktiv'); } catch (e) { redazione = null; }
             if (!redazione) lista = lista.filter(a => !a || a.stato !== 'stesura');
+            else if (!sessioneGlobale(redazione)) lista = lista.filter(a => !a || a.stato !== 'stesura' || luogoConsentito(redazione, a.luogo));
             return res.status(200).json({ atti: lista });
         }
         // Le altre risorse (es. organi.json) vengono restituite così come sono.
@@ -80,14 +81,26 @@ async function gestisciLoginEstji(corpo, res) {
     catch (e) { return res.status(502).json({ success: false, message: 'Verifica Estji ID non disponibile: riprova.' }); }
     if (!c) return res.status(401).json({ success: false, message: 'Accesso Estji ID non valido o scaduto' });
     if (!haScope(c, 'normaktiv.edit')) {
-        const haRuolo = Array.isArray(c.roles) && c.roles.includes('redattore');
+        const rs = Array.isArray(c.roles) ? c.roles : [];
+        const haRuolo = rs.includes('redattore') || rs.includes('generale') || rs.includes('amministrazione_luogo');
         const msg = haRuolo && !c.vote_eligible
-            ? 'Hai il ruolo di redattore, ma il tuo Estji ID è ancora "In verifica": serve la verifica dello staff.'
-            : 'Per la redazione serve il ruolo di redattore.';
+            ? 'Hai i permessi di redazione, ma il tuo Estji ID è ancora "In verifica": serve la verifica dello staff.'
+            : 'Per la redazione serve il ruolo di redattore oppure di amministrazione del luogo.';
+        return res.status(403).json({ success: false, message: msg });
+    }
+    const acc = accessoRedazione(c, ['redattore'], corpo && corpo.organo);
+    if (!acc.ok) {
+        const msg = acc.motivo === 'luogo-negato'
+            ? `Accesso negato: per questa redazione serve il ruolo "amministrazione" sul luogo ${acc.richiesto}.`
+            : 'Per la redazione serve il ruolo di redattore oppure di amministrazione del luogo.';
         return res.status(403).json({ success: false, message: msg });
     }
     const nome = String(c.nick || c.sub);
-    return res.status(200).json({ success: true, message: 'Login effettuato', token: creaToken(nome, 'normaktiv'), username: nome });
+    return res.status(200).json({
+        success: true, message: 'Login effettuato',
+        token: creaToken(nome, 'normaktiv', acc.luoghi),
+        username: nome, luoghi: acc.luoghi, globale: acc.globale
+    });
 }
 
 async function gestisciSalva(req, corpo, res) {
@@ -96,7 +109,23 @@ async function gestisciSalva(req, corpo, res) {
     const atti = corpo && Array.isArray(corpo.atti) ? corpo.atti : null;
     if (!atti) return res.status(400).json({ message: 'Corpo della richiesta non valido: atteso { atti: [...] }.' });
     try {
-        await scriviFileJson('atti.json', { atti }, `Aggiornamento atti (${sessione.username})`);
+        let finali = atti;
+        if (!sessioneGlobale(sessione)) {
+            const registro = await leggiFileJson('atti.json', { atti: [] });
+            const vecchi = estraiAtti(registro);
+            // Le bozze (stesura) di altri luoghi erano nascoste in GET: le conserviamo intatte.
+            const bozzeAltrui = vecchi.filter(a => a && a.stato === 'stesura' && !luogoConsentito(sessione, a.luogo));
+            const visibili = vecchi.filter(a => !(a && a.stato === 'stesura' && !luogoConsentito(sessione, a.luogo)));
+            const idBozze = new Set(bozzeAltrui.map(a => String(a.id)));
+            if (atti.some(a => a && idBozze.has(String(a.id)))) {
+                return res.status(403).json({ message: 'Esiste già una bozza di un altro luogo con questo id.' });
+            }
+            const errLuogo = verificaModificheLuogo(visibili, atti, sessione);
+            if (errLuogo) return res.status(403).json({ message: errLuogo });
+            finali = [...atti, ...bozzeAltrui];
+        }
+        const tag = !sessioneGlobale(sessione) ? ` · ${sessione.luoghi.join(',')}` : '';
+        await scriviFileJson('atti.json', { atti: finali }, `Aggiornamento atti (${sessione.username}${tag})`);
         return res.status(200).json({ success: true });
     } catch (error) {
         return res.status(500).json({ message: 'Errore salvataggio: ' + error.message });

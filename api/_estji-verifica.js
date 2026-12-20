@@ -35,3 +35,82 @@ export async function verificaIdToken(token, aud) {
 }
 
 export const haScope = (c, s) => String(c.scope || '').split(' ').includes(s);
+
+/* ---------- Controllo incarichi sui luoghi (gerarchia rigida) ---------- */
+const ALIAS_LUOGO = { UNIONE: 'ESTJI', 'TRD-TRN-HTR': 'TDR-TRN-HTR', 'EBHAN-KLN': 'EBHN-KLN' };
+export function normLuogo(cod) {
+  const s = String(cod || '').trim().toUpperCase();
+  return s ? (ALIAS_LUOGO[s] || s) : '';
+}
+
+export function luoghiAdminDaClaims(claims) {
+  if (!claims || !Array.isArray(claims.incarichi)) return [];
+  const out = [];
+  for (const x of claims.incarichi) {
+    if (!x || typeof x !== 'object') continue;
+    if (String(x.ruolo || '').trim().toLowerCase() !== 'amministrazione') continue;
+    const l = normLuogo(x.luogo);
+    if (l && !out.includes(l)) out.push(l);
+  }
+  return out;
+}
+
+// Verifica accesso a una redazione:
+//   - ruoliGlobali (es. ['redattore'] o ['redattore_ctsu']) + 'generale' => accesso globale ['*']
+//   - altrimenti richiede incarico 'amministrazione' sul luogo esatto (gerarchia rigida)
+export function accessoRedazione(claims, ruoliGlobali, organoRichiesto) {
+  const roles = Array.isArray(claims && claims.roles) ? claims.roles : [];
+  if (roles.includes('generale') || (ruoliGlobali || []).some(r => roles.includes(r))) {
+    return { ok: true, globale: true, luoghi: ['*'] };
+  }
+  const consentiti = luoghiAdminDaClaims(claims);
+  if (!consentiti.length) return { ok: false, motivo: 'nessun-ruolo' };
+  const reqOrg = normLuogo(organoRichiesto);
+  if (reqOrg) {
+    if (!consentiti.includes(reqOrg)) return { ok: false, motivo: 'luogo-negato', richiesto: reqOrg, consentiti };
+    return { ok: true, globale: false, luoghi: [reqOrg] };
+  }
+  return { ok: true, globale: false, luoghi: consentiti };
+}
+
+export function sessioneGlobale(sessione) {
+  return !sessione || !Array.isArray(sessione.luoghi) || sessione.luoghi.includes('*');
+}
+
+export function luogoConsentito(sessione, luogo) {
+  if (sessioneGlobale(sessione)) return true;
+  const l = normLuogo(luogo);
+  return !!l && sessione.luoghi.includes(l);
+}
+
+// Controlla che OGNI aggiunta, modifica o eliminazione rispetto allo stato sul server
+// ricada rigorosamente nei luoghi autorizzati della sessione (gerarchia rigida).
+export function verificaModificheLuogo(vecchi, nuovi, sessione) {
+  if (sessioneGlobale(sessione)) return null;
+  const mapV = new Map((vecchi || []).map(x => [String(x.id), x]));
+  const mapN = new Map((nuovi || []).map(x => [String(x.id), x]));
+  const el = sessione.luoghi.join(', ');
+  for (const n of (nuovi || [])) {
+    if (!n || typeof n !== 'object') return 'Elemento non valido.';
+    const id = String(n.id), v = mapV.get(id);
+    if (!v) {
+      if (!luogoConsentito(sessione, n.luogo)) {
+        return `Non puoi creare "${n.titolo || id}" sul luogo "${n.luogo || 'non specificato'}" (autorizzati: ${el}).`;
+      }
+    } else if (JSON.stringify(v) !== JSON.stringify(n)) {
+      if (!luogoConsentito(sessione, v.luogo)) {
+        return `Non puoi modificare "${v.titolo || id}" (appartiene al luogo "${v.luogo || '—'}", autorizzati: ${el}).`;
+      }
+      if (!luogoConsentito(sessione, n.luogo)) {
+        return `Non puoi spostare "${n.titolo || id}" sul luogo "${n.luogo || 'non specificato'}" (autorizzati: ${el}).`;
+      }
+    }
+  }
+  for (const v of (vecchi || [])) {
+    const id = String(v.id);
+    if (!mapN.has(id) && !luogoConsentito(sessione, v.luogo)) {
+      return `Non puoi eliminare "${v.titolo || id}" (appartiene al luogo "${v.luogo || '—'}", autorizzati: ${el}).`;
+    }
+  }
+  return null;
+}

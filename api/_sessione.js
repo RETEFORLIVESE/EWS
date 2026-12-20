@@ -18,32 +18,42 @@ function segreto() {
     return s;
 }
 
-// ambito (facoltativo): i token creati con un ambito (es. 'unitext', dal login con QR) valgono SOLO per quel sistema.
+// ambito (facoltativo): i token creati con un ambito (es. 'normaktiv', dal login con QR) valgono SOLO per quel sistema.
+// luoghi (facoltativo, solo con ambito): array di codici luogo autorizzati (es. ['ELIN']) oppure ['*'] per accesso globale.
 // Senza ambito il token è "classico" (login con password) e funziona come sempre.
-export function creaToken(username, ambito) {
+export function creaToken(username, ambito, luoghi) {
     const scadenza = Date.now() + DURATA_MS;
     // il nome è codificato: un nome con "." (es. "mario.rossi") non deve rompere il token
     const nome = Buffer.from(String(username), 'utf-8').toString('base64url');
-    const payload = ambito ? `${nome}.${scadenza}.${ambito}` : `${nome}.${scadenza}`;
+    let payload = ambito ? `${nome}.${scadenza}.${ambito}` : `${nome}.${scadenza}`;
+    if (ambito && Array.isArray(luoghi)) {
+        const lg = Buffer.from(JSON.stringify(luoghi), 'utf-8').toString('base64url');
+        payload += `.${lg}`;
+    }
     const firma = createHmac('sha256', segreto()).update(payload).digest('hex');
     return Buffer.from(`${payload}.${firma}`).toString('base64url');
 }
 
-// Restituisce { username } se il token è valido e non scaduto, altrimenti null.
+// Restituisce { username, ambito, luoghi } se il token è valido e non scaduto, altrimenti null.
 export function verificaToken(token) {
     try {
         const testo = Buffer.from(token, 'base64url').toString('utf-8');
         const parti = testo.split('.');
-        if (parti.length !== 3 && parti.length !== 4) return null;
+        if (parti.length < 3 || parti.length > 5) return null;
         const firma = parti[parti.length - 1];
         const [nomeCodificato, scadenzaStr] = parti;
-        const ambito = parti.length === 4 ? parti[2] : null;
+        const ambito = parti.length >= 4 ? parti[2] : null;
+        let luoghi = null;
+        if (parti.length === 5) {
+            luoghi = JSON.parse(Buffer.from(parti[3], 'base64url').toString('utf-8'));
+            if (!Array.isArray(luoghi)) return null;
+        }
         const payload = parti.slice(0, -1).join('.');
         const firmaAttesa = createHmac('sha256', segreto()).update(payload).digest('hex');
         const a = Buffer.from(firma), b = Buffer.from(firmaAttesa);
         if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
         if (Date.now() > Number(scadenzaStr)) return null;
-        return { username: Buffer.from(nomeCodificato, 'base64url').toString('utf-8'), ambito };
+        return { username: Buffer.from(nomeCodificato, 'base64url').toString('utf-8'), ambito, luoghi };
     } catch (e) {
         return null;
     }

@@ -6,7 +6,7 @@
 // Variabili d'ambiente: DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, (opz.) DISCORD_REDIRECT_URI, DISCORD_BOT_TOKEN,
 //                       ESTJI_STAFF (super-amministratori), ESTJI_ID_URL (pagina id.html)
 import crypto from 'crypto';
-import { ISS, redis, limite, ipDi, corpoJson, leggiIde, scriviIde, trovaId, nuovoHash, sessioneAttiva, listaSessioni, revocaSessioni, etichetta, maskIp,
+import { ISS, redis, limite, ipDi, corpoJson, leggiIde, scriviIde, trovaId, trovaLuogo, normalizzaIncarichi, RUOLI_INCARICO, nuovoHash, sessioneAttiva, listaSessioni, revocaSessioni, etichetta, maskIp,
          leggiAvvisi, discordAttivo, eStaff, eSuper, audit, leggiAudit } from './_idstore.js';
 import { profilo } from './_id.js';
 
@@ -52,6 +52,7 @@ async function discordCallback(req, res) {
 const PRIV = /^(Staff|Generale)$/i;   // ruoli che può assegnare solo un super-amministratore
 const DOCS = { id: 'emissioneId', fisc: 'emissioneFisc', elet: 'emissioneElet' };
 const riassunto = x => ({ id: x.id, nick: x.nick, discord: x.discord || '', discordVerificato: !!x.discordVerificato, residenzaNome: x.residenzaNome || x.stato || '', ruoli: x.ruoli || [],
+  incarichi: normalizzaIncarichi(x.incarichi),
   verificato: !!x.verificato, sospeso: !!x.sospeso, staff: eStaff(x), iscritto: x.iscritto, tf: !!x.tf, cup: x.cup });
 const pulisciRuoli = a => [...new Set((Array.isArray(a) ? a : []).map(r => String(r).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
 
@@ -73,13 +74,13 @@ async function staff(a, c, me, ide, res, err) {
     if (f === 'non-verificati') l = l.filter(x => !x.verificato); else if (f === 'sospesi') l = l.filter(x => x.sospeso);
     else if (f === 'staff') l = l.filter(eStaff); else if (f === 'senza-discord') l = l.filter(x => !x.discordVerificato);
     l = l.slice().sort((x, y) => String(y.id).localeCompare(String(x.id)));
-    return res.status(200).json({ totale: l.length, pagina: pg, perPagina: PAG, righe: l.slice(pg * PAG, pg * PAG + PAG).map(riassunto) });
+    return res.status(200).json({ totale: l.length, pagina: pg, perPagina: PAG, super: eSuper(me), righe: l.slice(pg * PAG, pg * PAG + PAG).map(riassunto) });
   }
   const t = trovaId(ide, str(c.id, 40));
   if (!t) return err(404, 'Identità non trovata.');
   if (a === 'staff-dettaglio') {
     const ss = await listaSessioni(t.id);
-    return res.status(200).json({ identita: Object.assign(riassunto(t), { uuid: t.uuid || '', discordId: t.discordId || '', indirizzo: t.indirizzo || '', residenza: t.residenza || '', delegazione: t.delegazione || '',
+    return res.status(200).json({ super: eSuper(me), identita: Object.assign(riassunto(t), { uuid: t.uuid || '', discordId: t.discordId || '', indirizzo: t.indirizzo || '', residenza: t.residenza || '', delegazione: t.delegazione || '',
       sospesoMotivo: t.sospesoMotivo || '', revocati: t.revocati || {}, emissioneId: t.emissioneId, emissioneFisc: t.emissioneFisc, emissioneElet: t.emissioneElet,
       sessioni: ss.map(x => ({ etichetta: etichetta(x.ua), ip: maskIp(x.ip), creata: x.creata, metodo: x.metodo })) }) });
   }
@@ -105,6 +106,27 @@ async function staff(a, c, me, ide, res, err) {
     t.ruoli = nuovi;
     await salva('ruoli di', t);
     return ok({ identita: riassunto(t) }, vecchi.join(', ') + ' → ' + nuovi.join(', '), t.id);
+  }
+  if (a === 'staff-incarichi') {
+    if (!eSuper(me)) return err(403, 'Solo un super-amministratore può assegnare o rimuovere incarichi sui luoghi.');
+    const raw = Array.isArray(c.incarichi) ? c.incarichi.slice(0, 30) : [];
+    const nuovi = [], visti = new Set();
+    for (const x of raw) {
+      if (!x || typeof x !== 'object') return err(400, 'Incarico non valido.');
+      const ruolo = str(x.ruolo, 30).toLowerCase();
+      if (!RUOLI_INCARICO.includes(ruolo)) return err(400, 'Ruolo incarico non valido: ' + ruolo);
+      const luogo = await trovaLuogo(str(x.luogo, 80));
+      if (!luogo) return err(400, 'Luogo non valido: ' + str(x.luogo, 80));
+      const k = luogo.id + '|' + ruolo;
+      if (visti.has(k)) continue;
+      visti.add(k);
+      nuovi.push({ luogo: luogo.id, luogoNome: luogo.nome, ruolo });
+    }
+    const fmt = l => l.map(x => x.ruolo + '@' + x.luogo).join(', ') || 'nessuno';
+    const prima = fmt(normalizzaIncarichi(t.incarichi));
+    t.incarichi = nuovi;
+    await salva('incarichi di', t);
+    return ok({ identita: riassunto(t) }, prima + ' → ' + fmt(nuovi), t.id);
   }
   if (a === 'staff-documento') {
     const campo = DOCS[c.documento], op = c.op;
