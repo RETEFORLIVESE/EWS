@@ -16,6 +16,7 @@
       --ink:#1a2530;--mute:#516070;--oro:#c9a227;
       --na:#12508c;--cc:#8e1a27;--ct:#0d6b3e;--ce:#9a6b00;
       --ok:#166534;--ok-bg:#dcfce7;--warn:#854d0e;--warn-bg:#fef9c3;--bad:#991b1b;--bad-bg:#fee2e2;
+      --new-bg:#0b3d6e;--new-ink:#ffe066;
       --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
       --font-tx:Georgia,"Times New Roman",serif;
     }
@@ -56,16 +57,26 @@
 
     main{max-width:1080px;margin:0 auto;padding:18px 14px 48px}
 
-    .filters{background:#fff;border:1px solid var(--bordo);border-top:3px solid var(--blu-700);border-radius:6px;padding:12px 14px;margin-bottom:16px}
-    .f-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.9fr);gap:8px;align-items:center}
+    .filters{background:#fff;border:1px solid var(--bordo);border-top:3px solid var(--blu-700);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+    .f-row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,.85fr);gap:8px;align-items:center}
     .f-row input,.f-row select{width:100%;min-width:0;padding:9px 11px;border:1px solid var(--bordo);border-radius:5px;background:var(--carta);color:var(--ink);font:inherit;font-size:15px}
     .f-row input:focus,.f-row select:focus{outline:2px solid var(--blu-600);outline-offset:-1px;background:#fff}
-    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
     .chip{border:1px solid var(--bordo);background:#fff;color:var(--ink);border-radius:999px;padding:5px 11px;font:600 .8rem/1.2 var(--font-ui);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
     .chip .dot{width:8px;height:8px;border-radius:50%;flex:none}
     .chip .cnt{font-size:.72rem;opacity:.75}
     .chip.on{background:var(--blu-800);border-color:var(--blu-800);color:#fff}
     .chip.on .cnt{opacity:.92}
+    .chip-share{margin-left:auto;border:1px dashed var(--blu-700);background:var(--carta);color:var(--blu-800);border-radius:999px;padding:5px 11px;font:700 .78rem/1.2 var(--font-ui);cursor:pointer}
+    .chip-share:hover{background:var(--carta-2)}
+
+    .fasc-banner{
+      display:none;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      background:var(--carta-2);border:1px solid var(--bordo);border-left:4px solid var(--oro);
+      border-radius:6px;padding:9px 12px;margin-bottom:14px;font-size:.86rem;
+    }
+    .fasc-banner.on{display:flex}
+    .fasc-banner button{border:1px solid var(--blu-700);background:#fff;color:var(--blu-800);padding:5px 11px;border-radius:5px;font:700 .78rem/1 var(--font-ui);cursor:pointer}
 
     .src-status{display:flex;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px;font-size:.78rem;color:var(--mute);align-items:center}
     .src-pill{display:inline-flex;align-items:center;gap:4px}
@@ -74,9 +85,12 @@
     .src-pill.ko i{background:#dc2626}
 
     .fascicolo{margin-bottom:22px}
-    .fasc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border-bottom:2px solid var(--blu-800);padding-bottom:5px;margin:0 0 10px}
-    .fasc-head h2{margin:0;font-size:.98rem;text-transform:uppercase;letter-spacing:.05em;color:var(--blu-900)}
+    .fasc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--blu-800);padding-bottom:6px;margin:0 0 10px}
+    .fasc-head h2{margin:0;font-size:.96rem;text-transform:uppercase;letter-spacing:.04em;color:var(--blu-900)}
+    .fasc-head .fh-r{display:flex;align-items:center;gap:8px}
     .fasc-head small{font-size:.78rem;color:var(--mute);font-weight:600}
+    .fasc-lk{border:1px solid var(--bordo);background:#fff;color:var(--blu-800);border-radius:4px;padding:3px 8px;font:700 .72rem/1.2 var(--font-ui);cursor:pointer}
+    .fasc-lk:hover{background:var(--carta-2)}
 
     .feed{display:flex;flex-direction:column;gap:8px}
     .item{
@@ -101,6 +115,7 @@
     .st-badge.ok{background:var(--ok-bg);color:var(--ok)}
     .st-badge.warn{background:var(--warn-bg);color:var(--warn)}
     .st-badge.bad{background:var(--bad-bg);color:var(--bad)}
+    .new-badge{font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:2px 7px;border-radius:999px;font-size:.64rem;background:var(--new-bg);color:var(--new-ink)}
 
     .it-tit{margin:0 0 3px;font-size:1.02rem;font-weight:700;color:var(--blu-900);line-height:1.25;overflow-wrap:anywhere}
     .it-desc{margin:0 0 6px;font-family:var(--font-tx);font-size:.89rem;color:var(--mute);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -115,21 +130,32 @@
     .spin{width:32px;height:32px;border-radius:50%;border:3px solid var(--carta-2);border-top-color:var(--blu-700);margin:0 auto 10px;animation:sp .8s linear infinite}
     @keyframes sp{to{transform:rotate(360deg)}}
 
+    .toast{
+      position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;
+      background:#081c36;color:#fff;padding:8px 16px;border-radius:999px;font-size:.82rem;font-weight:700;
+      opacity:0;pointer-events:none;transition:opacity .2s;
+    }
+    .toast.on{opacity:1}
+
     footer{background:var(--blu-900);color:rgba(255,255,255,.72);padding:16px 14px;font-size:.78rem;text-align:center;border-top:3px solid var(--oro)}
 
+    @media (max-width:860px){
+      .f-row{grid-template-columns:1fr 1fr}
+    }
     @media (max-width:760px){
       .stats .in{grid-template-columns:repeat(2,minmax(0,1fr))}
       .stat:nth-child(3){border-left:0;border-top:1px solid var(--bordo)}
       .stat:nth-child(4){border-top:1px solid var(--bordo)}
       .f-row{grid-template-columns:1fr}
       .f-row input,.f-row select{font-size:16px}
+      .chip-share{margin-left:0}
       .gu-head{padding:14px 12px 16px}
       .gu-logo{width:42px;height:42px}
       main{padding:14px 10px 38px}
       .item{padding:10px 12px}
     }
     @media print{
-      .top-strip,.gu-actions,.filters,.src-status,.more-wrap,footer{display:none!important}
+      .top-strip,.gu-actions,.filters,.src-status,.fasc-banner,.fasc-lk,.more-wrap,.toast,footer{display:none!important}
       body{background:#fff}
       header.gu-head{background:#fff;color:#000;border-bottom:2px solid #000;padding:8px 0}
       .gu-head p,.gu-eyebrow{color:#333}
@@ -188,6 +214,12 @@
         <select id="fEnte" aria-label="Filtra per ente">
           <option value="">Tutti gli enti</option>
         </select>
+        <select id="fStato" aria-label="Filtra per stato di vigenza">
+          <option value="">Tutti gli stati</option>
+          <option value="ok">Solo in vigore / attivi</option>
+          <option value="warn">In vacatio / in corso</option>
+          <option value="bad">Abrogati / annullati</option>
+        </select>
       </div>
       <div class="chips" id="fChips">
         <button type="button" class="chip on" data-src="">Tutte <span class="cnt" id="cAll">0</span></button>
@@ -195,12 +227,20 @@
         <button type="button" class="chip" data-src="CC"><span class="dot" style="background:var(--cc)"></span>Corte Cost. <span class="cnt" id="cCC">0</span></button>
         <button type="button" class="chip" data-src="CT"><span class="dot" style="background:var(--ct)"></span>CTSU <span class="cnt" id="cCT">0</span></button>
         <button type="button" class="chip" data-src="CE"><span class="dot" style="background:var(--ce)"></span>CEPU <span class="cnt" id="cCE">0</span></button>
+        <button type="button" class="chip-share" id="bShare">Copia link filtri</button>
       </div>
     </section>
+
+    <div class="fasc-banner" id="fascBanner">
+      <span id="fascBannerTxt"></span>
+      <button type="button" id="bFascClear">Mostra tutti i fascicoli</button>
+    </div>
 
     <div class="src-status" id="srcStatus"></div>
     <div id="out"><div class="loader"><div class="spin"></div>Caricamento delle fonti ufficiali…</div></div>
   </main>
+
+  <div class="toast" id="toast"></div>
 
   <footer>
     Gazzetta Ufficiale dell'Unione · Aggiornamento automatico da NormAktiv, Corte Costituzionale, CTSU e CEPU
@@ -209,9 +249,15 @@
   <script>
   (function () {
     var MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+    var MESI_MAP = {
+      gen:0, gennaio:0, feb:1, febbraio:1, mar:2, marzo:2, apr:3, aprile:3,
+      mag:4, maggio:4, giu:5, giugno:5, lug:6, luglio:6, ago:7, agosto:7,
+      set:8, settembre:8, ott:9, ottobre:9, nov:10, novembre:10, dic:11, dicembre:11
+    };
     var PAGE_SIZE = 30;
-    var CACHE_KEY = 'gu_cache_v1';
-    var CACHE_TTL = 120000; // 2 minuti in sessionStorage
+    var CACHE_KEY = 'gu_cache_v2';
+    var CACHE_TTL = 120000;
+    var SETTE_GG = 7 * 86400000;
 
     var esc = function (t) {
       return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
@@ -219,6 +265,25 @@
       });
     };
 
+    var toastTm = 0;
+    function toast(t) {
+      var el = document.getElementById('toast');
+      el.textContent = t;
+      el.classList.add('on');
+      clearTimeout(toastTm);
+      toastTm = setTimeout(function () { el.classList.remove('on'); }, 2200);
+    }
+    function copiaTesto(txt, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(function () { toast(msg); }, function () { prompt('Copia link:', txt); });
+      } else { prompt('Copia link:', txt); }
+    }
+
+    /* Parser date italiano completo:
+       - "16 Febbraio 2026", "06 luglio 2025", "10 novembre 2026"
+       - "29/04/2026", "23-08-2026", "23.08.2026"
+       - ISO "2026-10-27" / "2026-10-27T17:13:57Z"
+       - Solo anno "2026" (fallback) */
     function parsaData(v) {
       if (v == null || v === '') return null;
       if (typeof v === 'number') {
@@ -226,16 +291,35 @@
         return isNaN(dn.getTime()) ? null : dn;
       }
       var s = String(v).trim();
-      if (/^\d{4}$/.test(s)) return new Date(+s, 0, 1);
+      if (!s) return null;
+      // 1. DD/MM/YYYY o DD-MM-YYYY o DD.MM.YYYY
       var m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);
       if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+      // 2. DD Mese YYYY (es. "16 Febbraio 2026", "06 luglio 2025")
+      var mi = s.toLowerCase().match(/^(\d{1,2})\s+([a-zàèéìòù]+)\.?\s+(\d{4})$/);
+      if (mi && MESI_MAP.hasOwnProperty(mi[2])) {
+        return new Date(+mi[3], MESI_MAP[mi[2]], +mi[1]);
+      }
+      // 3. ISO YYYY-MM-DD(...)
+      var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3]);
+      // 4. Solo anno YYYY
+      if (/^\d{4}$/.test(s)) return new Date(+s, 0, 1);
       var d = new Date(s);
       return isNaN(d.getTime()) ? null : d;
     }
+
     function fmtData(ts) {
       if (!ts) return '—';
       var d = new Date(ts);
       return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
+    }
+    function labelFascicolo(ym) {
+      if (!ym || ym === '0000-00') return 'Senza data';
+      var p = ym.split('-');
+      var anno = p[0], meseNum = parseInt(p[1], 10);
+      if (!meseNum || meseNum < 1 || meseNum > 12) return 'Anno ' + anno;
+      return 'Anno ' + anno + ' · Fascicolo n. ' + meseNum + ' — ' + MESI[meseNum - 1];
     }
     function slugProto(id, fallbackIdx) {
       var s = String(id == null ? '' : id).replace(/[^A-Za-z0-9]+/g, '').toUpperCase();
@@ -249,7 +333,41 @@
       });
     }
 
-    var ALL = [], STATO_MAP = {}, curSrc = '', shown = PAGE_SIZE, lastList = [];
+    var ALL = [], STATO_MAP = {}, curSrc = '', curFasc = '', shown = PAGE_SIZE, lastList = [];
+
+    /* Lettura filtri iniziali dall'URL (?fonte=NA&anno=2026&ente=...&stato=ok&q=...&fascicolo=2026-12) */
+    var initParams = new URLSearchParams(location.search);
+    curSrc = (initParams.get('fonte') || '').toUpperCase();
+    curFasc = initParams.get('fascicolo') || '';
+    var initAnno = initParams.get('anno') || '';
+    var initEnte = initParams.get('ente') || '';
+    var initStato = initParams.get('stato') || '';
+    var initQ = initParams.get('q') || '';
+    if (initQ) document.getElementById('fQ').value = initQ;
+    if (initStato) document.getElementById('fStato').value = initStato;
+    if (curSrc) {
+      document.querySelectorAll('#fChips .chip').forEach(function (c) {
+        c.classList.toggle('on', (c.getAttribute('data-src') || '') === curSrc);
+      });
+    }
+
+    function aggiornaUrl() {
+      try {
+        var p = new URLSearchParams();
+        var q = (document.getElementById('fQ').value || '').trim();
+        var anno = document.getElementById('fAnno').value;
+        var ente = document.getElementById('fEnte').value;
+        var stato = document.getElementById('fStato').value;
+        if (curSrc) p.set('fonte', curSrc);
+        if (anno) p.set('anno', anno);
+        if (ente) p.set('ente', ente);
+        if (stato) p.set('stato', stato);
+        if (q) p.set('q', q);
+        if (curFasc) p.set('fascicolo', curFasc);
+        var qs = p.toString();
+        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+      } catch (e) {}
+    }
 
     function risolviEnte(cod) {
       if (!cod) return 'Unione (USSE)';
@@ -295,14 +413,14 @@
           walk(res[4].value.alberoOrgani);
         }
 
-        // 1. NormAktiv
+        // 1. NormAktiv (campo principale: dataEmanazione!)
         if (res[0].status === 'fulfilled') {
           var rawA = res[0].value;
           var arrA = Array.isArray(rawA) ? rawA : (rawA.atti || rawA.data || []);
           pills.push('<span class="src-pill ok"><i></i>NormAktiv (' + arrA.length + ')</span>');
           arrA.forEach(function (a, i) {
-            var dPub = parsaData(a.data || a.data_pubblicazione || a.anno);
-            var dVig = parsaData(a.entrata_in_vigore || a.data_vigore) || dPub;
+            var dPub = parsaData(a.dataEmanazione || a.data_emanazione || a.data || a.data_pubblicazione || a.anno);
+            var dVig = parsaData(a.entrata_in_vigore || a.data_vigore || a.dataVigore) || dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
             var tsVig = dVig ? dVig.getTime() : tsPub;
             var anno = dPub ? String(dPub.getFullYear()) : (a.anno ? String(a.anno) : '');
@@ -315,11 +433,10 @@
             var titolo = a.titolo || ('Atto ' + (a.numero || a.id || (i + 1)));
             var desc = a.sommario || a.descrizione || a.categoria || '';
             var ente = risolviEnte(a.luogo || a.ente || a.stato_emittente || a.organo);
+            var ym = dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00';
             items.push({
               src: 'NA', srcNome: 'NormAktiv', proto: proto, titolo: titolo, desc: desc, ente: ente,
-              tsPub: tsPub, tsVig: tsVig, anno: anno,
-              ym: dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00',
-              ymLab: dPub ? (MESI[dPub.getMonth()] + ' ' + dPub.getFullYear()) : 'Senza data',
+              tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: stCls, stLab: stLab,
               hay: (proto + ' ' + titolo + ' ' + desc + ' ' + ente + ' normaktiv').toLowerCase(),
               url: a.id ? '/lex/atto.html?id=' + encodeURIComponent(a.id) : '/lex/normaktiv.html'
@@ -335,21 +452,20 @@
           var arrC = Array.isArray(rawC) ? rawC : (rawC.pronunce || rawC.sentenze || []);
           pills.push('<span class="src-pill ok"><i></i>Corte Cost. (' + arrC.length + ')</span>');
           arrC.forEach(function (c, i) {
-            var dPub = parsaData(c.data || c.data_deposito || c.anno);
+            var dPub = parsaData(c.data || c.dataEmanazione || c.data_deposito || c.creataIl || c.anno);
             var dVig = parsaData(c.entrata_in_vigore || c.data_vigore) || dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
             var tsVig = dVig ? dVig.getTime() : tsPub;
-            var anno = dPub ? String(dPub.getFullYear()) : '';
+            var anno = dPub ? String(dPub.getFullYear()) : (c.anno ? String(c.anno) : '');
             var tipo = String(c.tipo || 'Pronuncia').toLowerCase();
             var stCls = (tipo.indexOf('annull') >= 0 || tipo.indexOf('abrog') >= 0) ? 'bad' : 'ok';
             var proto = 'GU-' + (anno || '0000') + '-CC-' + slugProto(c.numero || c.id, i);
-            var titolo = c.titolo || ('Pronuncia ' + (c.numero || (i + 1)) + (c.attoTitolo ? ' · ' + c.attoTitolo : ''));
+            var titolo = c.titolo || c.oggetto || ('Pronuncia ' + (c.numero || (i + 1)) + (c.attoTitolo ? ' · ' + c.attoTitolo : ''));
             var desc = c.dispositivo || c.massima || c.sintesi || (c.attoTitolo ? 'Relativa a: ' + c.attoTitolo : '');
+            var ym = dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00';
             items.push({
               src: 'CC', srcNome: 'Corte Cost.', proto: proto, titolo: titolo, desc: desc, ente: 'Corte Costituzionale',
-              tsPub: tsPub, tsVig: tsVig, anno: anno,
-              ym: dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00',
-              ymLab: dPub ? (MESI[dPub.getMonth()] + ' ' + dPub.getFullYear()) : 'Senza data',
+              tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: stCls, stLab: c.tipo ? String(c.tipo) : 'Efficace',
               hay: (proto + ' ' + titolo + ' ' + desc + ' corte costituzionale').toLowerCase(),
               url: c.id ? '/lex/sentenza.html?id=' + encodeURIComponent(c.id) : '/lex/corte.html'
@@ -365,22 +481,21 @@
           var arrT = Array.isArray(rawT) ? rawT : (rawT.progetti || rawT.piani || []);
           pills.push('<span class="src-pill ok"><i></i>CTSU (' + arrT.length + ')</span>');
           arrT.forEach(function (t, i) {
-            var dPub = parsaData(t.data || t.data_approvazione || t.aggiornato || t.anno);
+            var dPub = parsaData(t.data || t.dataEmanazione || t.data_approvazione || t.aggiornato || t.anno);
             var dVig = parsaData(t.entrata_in_vigore || t.data_vigore) || dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
             var tsVig = dVig ? dVig.getTime() : tsPub;
-            var anno = dPub ? String(dPub.getFullYear()) : '';
+            var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
             var stLab = t.stato || 'Pubblicato';
             var stCls = /sosp|annull|blocc/i.test(stLab) ? 'bad' : (/corso|avvio|bozza/i.test(stLab) ? 'warn' : 'ok');
             var proto = 'GU-' + (anno || '0000') + '-CT-' + slugProto(t.codice || t.id, i);
             var titolo = t.titolo || t.nome || ('Progetto CTSU #' + (i + 1));
             var desc = t.sommario || t.descrizione || t.settore || '';
             var ente = risolviEnte(t.luogo || t.ente || t.stato_territoriale || 'CTSU');
+            var ym = dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00';
             items.push({
               src: 'CT', srcNome: 'CTSU', proto: proto, titolo: titolo, desc: desc, ente: ente,
-              tsPub: tsPub, tsVig: tsVig, anno: anno,
-              ym: dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00',
-              ymLab: dPub ? (MESI[dPub.getMonth()] + ' ' + dPub.getFullYear()) : 'Senza data',
+              tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: stCls, stLab: stLab,
               hay: (proto + ' ' + titolo + ' ' + desc + ' ' + ente + ' ctsu').toLowerCase(),
               url: t.id ? '/lex/progetto.html?id=' + encodeURIComponent(t.id) : '/lex/ctsu.html'
@@ -407,11 +522,10 @@
             var proto = 'GU-' + (anno || '0000') + '-CE-' + slugProto(cod + (i + 1), i);
             var titolo = 'Proclamazione ' + (e.tipo || 'Elezione') + (e.comune ? ' · ' + e.comune : '');
             var desc = (e.candidato_vincente ? 'Esito: ' + e.candidato_vincente + ' · ' : '') + (e.affluenza ? 'Affluenza: ' + e.affluenza : (e.area || ''));
+            var ym = dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00';
             items.push({
               src: 'CE', srcNome: 'CEPU', proto: proto, titolo: titolo, desc: desc, ente: 'CEPU',
-              tsPub: tsPub, tsVig: tsVig, anno: anno,
-              ym: dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00',
-              ymLab: dPub ? (MESI[dPub.getMonth()] + ' ' + dPub.getFullYear()) : 'Senza data',
+              tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: 'ok', stLab: 'Proclamata',
               hay: (proto + ' ' + titolo + ' ' + desc + ' cepu').toLowerCase(),
               url: '/CEPU.html' + q
@@ -447,18 +561,18 @@
       }
 
       var selA = document.getElementById('fAnno');
-      var curA = selA.value;
+      var curA = selA.value || initAnno;
       selA.innerHTML = '<option value="">Tutti gli anni</option>' + Object.keys(anni).sort().reverse().map(function (a) {
         return '<option value="' + esc(a) + '">' + esc(a) + '</option>';
       }).join('');
-      selA.value = curA;
+      if (curA) { selA.value = curA; initAnno = ''; }
 
       var selE = document.getElementById('fEnte');
-      var curE = selE.value;
+      var curE = selE.value || initEnte;
       selE.innerHTML = '<option value="">Tutti gli enti</option>' + Object.keys(enti).sort().map(function (e) {
         return '<option value="' + esc(e) + '">' + esc(e) + '</option>';
       }).join('');
-      selE.value = curE;
+      if (curE) { selE.value = curE; initEnte = ''; }
 
       document.getElementById('cAll').textContent = ALL.length;
       document.getElementById('cNA').textContent = cnt.NA;
@@ -476,13 +590,27 @@
       var q = (document.getElementById('fQ').value || '').trim().toLowerCase();
       var anno = document.getElementById('fAnno').value;
       var ente = document.getElementById('fEnte').value;
+      var stato = document.getElementById('fStato').value;
+      var now = Date.now();
+
+      aggiornaUrl();
+
+      var fb = document.getElementById('fascBanner');
+      if (curFasc) {
+        document.getElementById('fascBannerTxt').textContent = 'Stai visualizzando il singolo fascicolo: ' + labelFascicolo(curFasc);
+        fb.classList.add('on');
+      } else {
+        fb.classList.remove('on');
+      }
 
       lastList = [];
       for (var i = 0; i < ALL.length; i++) {
         var x = ALL[i];
         if (curSrc && x.src !== curSrc) continue;
+        if (curFasc && x.ym !== curFasc) continue;
         if (anno && x.anno !== anno) continue;
         if (ente && x.ente !== ente) continue;
+        if (stato && x.stCls !== stato) continue;
         if (q && x.hay.indexOf(q) < 0) continue;
         lastList.push(x);
       }
@@ -497,19 +625,23 @@
       var gruppi = [], map = {};
       for (var j = 0; j < slice.length; j++) {
         var it = slice[j];
-        if (!map[it.ym]) { map[it.ym] = { lab: it.ymLab, items: [] }; gruppi.push(map[it.ym]); }
+        if (!map[it.ym]) { map[it.ym] = { ym: it.ym, lab: labelFascicolo(it.ym), items: [] }; gruppi.push(map[it.ym]); }
         map[it.ym].items.push(it);
       }
 
       var html = gruppi.map(function (g) {
-        return '<section class="fascicolo"><div class="fasc-head"><h2>Fascicolo · ' + esc(g.lab) + '</h2><small>' + g.items.length + (g.items.length === 1 ? ' atto' : ' atti') + '</small></div><div class="feed">' +
+        return '<section class="fascicolo"><div class="fasc-head"><h2>' + esc(g.lab) + '</h2><div class="fh-r"><small>' + g.items.length + (g.items.length === 1 ? ' atto' : ' atti') + '</small>' +
+          (g.ym !== '0000-00' ? '<button type="button" class="fasc-lk" data-fasc="' + esc(g.ym) + '">Link fascicolo</button>' : '') +
+          '</div></div><div class="feed">' +
           g.items.map(function (x) {
             var cls = x.src.toLowerCase();
+            var isNew = x.tsPub && (now - x.tsPub) >= 0 && (now - x.tsPub) <= SETTE_GG;
             return '<a class="item f-' + cls + '" href="' + esc(x.url) + '">' +
               '<div class="it-top">' +
                 '<span class="proto">' + esc(x.proto) + '</span>' +
                 '<span class="src-tag ' + cls + '">' + esc(x.srcNome) + '</span>' +
                 '<span class="st-badge ' + x.stCls + '">' + esc(x.stLab) + '</span>' +
+                (isNew ? '<span class="new-badge">Nuovo</span>' : '') +
               '</div>' +
               '<h3 class="it-tit">' + esc(x.titolo) + '</h3>' +
               (x.desc ? '<p class="it-desc">' + esc(x.desc) + '</p>' : '') +
@@ -538,8 +670,9 @@
       clearTimeout(debTm);
       debTm = setTimeout(function () { shown = PAGE_SIZE; render(); }, 180);
     });
-    document.getElementById('fAnno').addEventListener('change', function () { shown = PAGE_SIZE; render(); });
+    document.getElementById('fAnno').addEventListener('change', function () { curFasc = ''; shown = PAGE_SIZE; render(); });
     document.getElementById('fEnte').addEventListener('change', function () { shown = PAGE_SIZE; render(); });
+    document.getElementById('fStato').addEventListener('change', function () { shown = PAGE_SIZE; render(); });
     document.getElementById('fChips').addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.chip');
       if (!b) return;
@@ -547,6 +680,23 @@
       shown = PAGE_SIZE;
       document.querySelectorAll('#fChips .chip').forEach(function (c) { c.classList.toggle('on', c === b); });
       render();
+    });
+    document.getElementById('out').addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-fasc]');
+      if (!b) return;
+      curFasc = b.getAttribute('data-fasc') || '';
+      shown = PAGE_SIZE;
+      render();
+      copiaTesto(location.href, 'Link del fascicolo copiato');
+    });
+    document.getElementById('bFascClear').addEventListener('click', function () {
+      curFasc = '';
+      shown = PAGE_SIZE;
+      render();
+    });
+    document.getElementById('bShare').addEventListener('click', function () {
+      aggiornaUrl();
+      copiaTesto(location.href, 'Link ai filtri copiato');
     });
     document.getElementById('bReload').addEventListener('click', function () { caricaTutto(true); });
     document.getElementById('bPrint').addEventListener('click', function () { shown = lastList.length || PAGE_SIZE; render(); window.print(); });
