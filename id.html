@@ -1,126 +1,435 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex"><link rel="manifest" href="id-manifest.webmanifest"><meta name="theme-color" content="#043a96"><link rel="apple-touch-icon" href="id-icon-512.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Estji ID"><title>Estji ID</title>
-<style>
-:root{--bg:#eaf0fb;--p:#fff;--ink:#0a1f44;--mute:#566684;--blue:#043a96;--blue2:#0a56d6;--line:#d3dcee;--ok:#0b7a4b;--bad:#b3261e;--gold:#b8921f;--r:12px}
-@media(prefers-color-scheme:dark){:root{--bg:#050d20;--p:#0d1b3b;--ink:#e8eefc;--mute:#9aaccf;--blue:#6b97ff;--blue2:#8fb0ff;--line:#22365f;--ok:#4cd08f;--bad:#ff8a80;--gold:#e0b84a}}
-/* ===== DISEGNI DELLE CARTE (filigrana) — cambiali qui =====
-   Tessera fiscale: --disegno-fisc · Tessera elettorale: --disegno-elet
-   Valori: url("immagine.png"), un data-URI SVG, oppure none. (La carta d'identità usa --stemma.) */
-:root{--disegno-fisc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cpath id='t' d='M13.5 50A36.5 36.5 0 0 1 86.5 50'/%3E%3Cpath id='b' d='M7 50A43 43 0 0 0 93 50'/%3E%3C/defs%3E%3Cg fill='none' stroke='%230b7a4b' stroke-width='2' stroke-linejoin='round'%3E%3Ccircle cx='50' cy='50' r='48'/%3E%3Ccircle cx='50' cy='50' r='32'/%3E%3C/g%3E%3Cg fill='%230b7a4b' font-family='Helvetica,Arial,sans-serif' font-weight='700'%3E%3Ctext font-size='6.6' letter-spacing='.7' text-anchor='middle'%3E%3CtextPath href='%23t' xlink:href='%23t' startOffset='50%25'%3EAGENZIA DELLE ENTRATE%3C/textPath%3E%3C/text%3E%3Ctext font-size='6.6' letter-spacing='1.6' text-anchor='middle'%3E%3CtextPath href='%23b' xlink:href='%23b' startOffset='50%25'%3EUSSE%3C/textPath%3E%3C/text%3E%3Cpath d='M50 30.5 72 43.5H28Z'/%3E%3Crect x='28' y='45' width='44' height='3'/%3E%3Crect x='32' y='50' width='5' height='14'/%3E%3Crect x='42' y='50' width='5' height='14'/%3E%3Crect x='53' y='50' width='5' height='14'/%3E%3Crect x='63' y='50' width='5' height='14'/%3E%3Crect x='28' y='65.5' width='44' height='3'/%3E%3Crect x='25' y='70' width='50' height='3'/%3E%3C/g%3E%3Ccircle cx='50' cy='38.5' r='2.6' fill='%23fff'/%3E%3C/svg%3E");--disegno-elet:url("USSEunion.png")}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-header{position:relative;background:linear-gradient(135deg,#032a6e,#043a96 55%,#0a56d6);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 20px 22px;border-bottom:3px solid var(--gold)}
-header h1{margin:0 auto;max-width:520px;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;font-size:1.3rem;line-height:1.3;letter-spacing:.02em;-webkit-font-smoothing:antialiased}
-main{max-width:520px;margin:0 auto;padding:18px 16px calc(48px + env(safe-area-inset-bottom,0px))}
-.p{background:var(--p);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
-h2{margin:0 0 10px;font:700 1.1rem/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif}
-label{display:block;font-size:.85rem;font-weight:600;margin:14px 0 5px}
-input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;transition:border-color .15s,box-shadow .15s}
-input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
-button{margin-top:14px;padding:12px 16px;border:1px solid transparent;border-radius:8px;background:var(--blue);color:#fff;font:inherit;font-weight:600;cursor:pointer;min-height:44px;transition:background .15s,transform .1s}
-@media(prefers-color-scheme:dark){button:not(.alt){color:#04112b}}
-button:hover{background:var(--blue2)}button:active{transform:scale(.98)}
-button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-button:disabled{opacity:.5;cursor:not-allowed}
-button.alt{background:transparent;color:var(--blue);border-color:var(--blue)}
-button.alt:hover{background:color-mix(in srgb,var(--blue) 12%,transparent)}
-button#out{width:100%;margin-top:4px}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1;margin-top:0}
-.m{margin:12px 0;padding:10px 12px;border-left:4px solid var(--blue);background:var(--bg);border-radius:6px;font-size:.9rem}.m.ok{border-color:var(--ok)}.m.bad{border-color:var(--bad)}
-ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.92rem}li:last-child{border-bottom:0}
-input[type=checkbox]{width:auto;margin-right:8px;accent-color:var(--blue);transform:scale(1.2)}
-.wal{container-type:inline-size;margin:14px 0 4px}
-.wi{display:flex;flex-direction:column;gap:4.5cqw}
-.wc{position:relative;flex:none;height:63.05cqw;border-radius:3.6cqw;overflow:hidden;border:1px solid #bfcbe6;background:#f4f7fd;color:#0a1f44;box-shadow:0 .8cqw 2.4cqw rgba(4,30,90,.22);isolation:isolate}
-.wc:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wc::before{content:"";position:absolute;inset:0;z-index:-1}
-.wc::after{content:"";position:absolute;z-index:0;right:-6cqw;bottom:-12cqw;width:54cqw;height:54cqw;opacity:.2;pointer-events:none;background:center/contain no-repeat}
-.wc .h{position:relative;z-index:2;height:11cqw;display:flex;align-items:center;justify-content:space-between;gap:2cqw;padding:0 4cqw;color:#fff;border-bottom:.7cqw solid #c9a227}
-.wc .h b{font-size:4.1cqw;white-space:nowrap}
-.wc .h small{font-size:2.2cqw;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:#fff}
-.wc .bd{position:absolute;z-index:1;top:11cqw;bottom:5.5cqw;left:0;right:0;padding:2.8cqw 4cqw 0;display:flex;gap:3.5cqw;overflow:hidden}
-.wc .mrz{position:absolute;z-index:1;left:0;right:0;bottom:0;height:5.5cqw;display:flex;align-items:center;padding:0 3cqw;font:700 2.1cqw ui-monospace,Menlo,monospace;white-space:nowrap;overflow:hidden;border-top:1px dashed #9db0d6;background:#dfe7f7}
-.wc .g{flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw 3cqw;align-content:start;position:relative;z-index:1}
-.wc .g>div{min-width:0}
-.wc .s2{grid-column:1/-1}
-.wc small{display:block;font-size:2.2cqw;line-height:1.2;color:#566684}
-.wc .g b{display:block;font-size:3.1cqw;line-height:1.25;overflow-wrap:anywhere}
-.wc .g em{display:block;font-style:normal;font-size:2.1cqw;line-height:1.25;color:#566684;overflow-wrap:anywhere}
-.wc .u b{font:600 2.6cqw/1.3 ui-monospace,Menlo,monospace}
-.wc .dots{letter-spacing:.4cqw;color:#566684;font-weight:400}
-.wc .lc{flex:none;width:21cqw;display:flex;flex-direction:column;gap:2.5cqw;position:relative;z-index:1}
-.wc .av{flex:none;width:21cqw;height:21cqw;border-radius:2cqw;background:linear-gradient(160deg,#043a96,#3d6fd6);color:#fff;font-size:8cqw;font-weight:700;display:flex;align-items:center;justify-content:center;border:.5cqw solid #fff;box-shadow:0 0 0 1px #bfcbe6,0 .8cqw 2cqw rgba(0,0,0,.18);overflow:hidden;position:relative;z-index:1}
-.wc .av.sk{background:#dfe7f7}
-.wc .av img{display:block;width:100%;height:100%;image-rendering:pixelated}
-.wc .bars{height:6cqw;opacity:.75;background:repeating-linear-gradient(90deg,#1b1f6b 0 .5cqw,transparent .5cqw 1.1cqw,#1b1f6b 1.1cqw 2cqw,transparent 2cqw 2.4cqw)}
-.wc.id .h{background:linear-gradient(135deg,#032a6e,#043a96 60%,#0a56d6)}
-.wc.id::before{background:repeating-radial-gradient(circle at 85% 110%,transparent 0 7px,rgba(4,58,150,.06) 7px 8px),repeating-radial-gradient(circle at 10% -10%,transparent 0 9px,rgba(184,146,31,.07) 9px 10px)}
-.wc.id::after{background-image:var(--stemma,url("USSEcoat.png"));opacity:.22}
-.wc.fisc{background:#fff;border-color:#c6dccf}
-.wc.fisc .h{background:linear-gradient(135deg,#074a28,#0b7a4b 60%,#14a566);border-bottom-color:#fff}
-.wc.fisc::before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(11,122,75,.07) 5px 6px)}
-.wc.fisc::after{background-image:var(--stemma,url("IVIDU.png"));opacity:.22}
-/*background-image:var(--disegno-fisc)}*/
-.wc.fisc .mrz{background:#e3f0e8;border-top-color:#9cc7b0}
-.wc.elet{background:#fffbea;border-color:#e6d27a}
-.wc.elet .h{background:linear-gradient(135deg,#f2b705,#ffd23f 60%,#ffe27a);color:#3b2e00;border-bottom-color:#8a6d12}
-.wc.elet .h small{color:#5a4600;opacity:1}
-.wc.elet::before{background:repeating-linear-gradient(115deg,transparent 0 6px,rgba(184,146,31,.10) 6px 7px),repeating-linear-gradient(65deg,transparent 0 11px,rgba(138,109,18,.08) 11px 12px)}
-.wc.elet::after{background-image:var(--disegno-elet);width:74cqw;height:36.5cqw;right:-6cqw;bottom:4cqw;opacity:.28}
-.wc.elet .mrz{background:#fbefb5;border-top-color:#e0c95a}
-.wc.elet .bars{background:repeating-linear-gradient(90deg,#3b2e00 0 .5cqw,transparent .5cqw 1.1cqw,#3b2e00 1.1cqw 2cqw,transparent 2cqw 2.4cqw)}
-.wc.par{background:#fff6f7;border-color:#e3b5bc}
-.wc.par .h{background:linear-gradient(135deg,color-mix(in srgb,var(--pc,#8e1b2e) 65%,#000),var(--pc,#8e1b2e));border-bottom-color:#fff}
-.wc.par::before{background:repeating-linear-gradient(45deg,transparent 0 6px,color-mix(in srgb,var(--pc,#8e1b2e) 8%,transparent) 6px 7px)}
-.wc.par::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%238e1b2e' d='M50 6l12.3 25.6 28 3.8-20.4 19.5 5.1 27.9L50 69l-25 13.8 5.1-27.9L9.7 35.4l28-3.8z'/%3E%3C/svg%3E");opacity:.12}
-.wc.par .mrz{background:#f6e1e4;border-top-color:#dcaab2}
-.wc.par .bars{background:repeating-linear-gradient(90deg,#5e0f1e 0 .5cqw,transparent .5cqw 1.1cqw,#5e0f1e 1.1cqw 2cqw,transparent 2cqw 2.4cqw)}
-.wc.par.rev{filter:grayscale(1);opacity:.7}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.mute{color:var(--mute);font-size:.85rem}.cup{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--blue)}
-[hidden]{display:none!important}
-.qrb{text-align:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
-.qrb h2{margin-bottom:4px}.qrb .oppure{margin:16px 0 0;font-size:.85rem;color:var(--mute)}
-#estji-login{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;margin:12px 0}
-#estji-login>*{margin-left:auto;margin-right:auto}
-#estji-login canvas,#estji-login img,#estji-login svg{display:block;margin:0 auto;max-width:100%;height:auto;background:#fff;padding:10px;border-radius:10px}
-#estji-login button{width:auto;margin-top:0}
-#scn{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}
-#scn video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.scn-fr{position:relative;width:min(70vw,320px);aspect-ratio:1;border:3px solid var(--gold);border-radius:18px;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
-.scn-b{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff}
-.scn-b p{margin:0 0 8px;font-size:.95rem}.scn-b button{min-width:50%;background:rgba(255,255,255,.14);color:#fff;border-color:#fff}
-details>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 1.1rem/1.3 "Helvetica Neue",Helvetica,Arial,sans-serif;min-height:28px;-webkit-tap-highlight-color:transparent}
-details>summary::-webkit-details-marker{display:none}
-details>summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--blue)}
-details[open]>summary::after{content:"\2212"}
-details[open]>summary{margin-bottom:10px}
-details>summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:6px}
-details.sub{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-</style></head><body>
-<header><h1>Estji ID · Identità digitale USSE</h1></header><main id="app"></main>
-<div id="scn" hidden role="dialog" aria-modal="true" aria-label="Scansiona QR"><video id="scv" playsinline muted></video><div class="scn-fr"></div><div class="scn-b"><p id="scs"></p><button class="alt" id="scx" type="button">Annulla</button></div></div>
-<script src="https://ews-rose.vercel.app/estji-login.js"></script>
+<html lang="it"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="id-manifest.webmanifest">
+<meta name="theme-color" content="#042c73">
 <link rel="apple-touch-icon" href="id-icon-512.png">
 <link rel="icon" type="image/png" href="id-icon-512.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Estji ID">
+<title>Estji ID · Identità digitale USSE</title>
+<style>
+:root{
+  --bg:#edf2fa;--bg2:#e1eaf7;--p:#ffffff;--ink:#0b1f42;--mute:#5b6c8b;
+  --blue:#043a96;--blue2:#0b56d6;--blue-soft:rgba(4,58,150,.10);
+  --line:#d5dfef;--ok:#0b7a4b;--ok-bg:rgba(11,122,75,.11);
+  --bad:#c62828;--bad-bg:rgba(198,40,40,.11);
+  --warn:#b07800;--warn-bg:rgba(176,120,0,.13);
+  --gold:#c9a227;--r:16px;--sh:0 6px 20px rgba(8,29,74,.07);
+  --disegno-fisc:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cpath id='t' d='M13.5 50A36.5 36.5 0 0 1 86.5 50'/%3E%3Cpath id='b' d='M7 50A43 43 0 0 0 93 50'/%3E%3C/defs%3E%3Cg fill='none' stroke='%230b7a4b' stroke-width='2' stroke-linejoin='round'%3E%3Ccircle cx='50' cy='50' r='48'/%3E%3Ccircle cx='50' cy='50' r='32'/%3E%3C/g%3E%3Cg fill='%230b7a4b' font-family='Helvetica,Arial,sans-serif' font-weight='700'%3E%3Ctext font-size='6.6' letter-spacing='.7' text-anchor='middle'%3E%3CtextPath href='%23t' xlink:href='%23t' startOffset='50%25'%3EAGENZIA DELLE ENTRATE%3C/textPath%3E%3C/text%3E%3Ctext font-size='6.6' letter-spacing='1.6' text-anchor='middle'%3E%3CtextPath href='%23b' xlink:href='%23b' startOffset='50%25'%3EUSSE%3C/textPath%3E%3C/text%3E%3Cpath d='M50 30.5 72 43.5H28Z'/%3E%3Crect x='28' y='45' width='44' height='3'/%3E%3Crect x='32' y='50' width='5' height='14'/%3E%3Crect x='42' y='50' width='5' height='14'/%3E%3Crect x='53' y='50' width='5' height='14'/%3E%3Crect x='63' y='50' width='5' height='14'/%3E%3Crect x='28' y='65.5' width='44' height='3'/%3E%3Crect x='25' y='70' width='50' height='3'/%3E%3C/g%3E%3Ccircle cx='50' cy='38.5' r='2.6' fill='%23fff'/%3E%3C/svg%3E");
+  --disegno-elet:url("USSEunion.png");
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#060e20;--bg2:#0b1733;--p:#0f1e3d;--ink:#ebf1ff;--mute:#98acd0;
+    --blue:#5e92ff;--blue2:#85adff;--blue-soft:rgba(94,146,255,.16);
+    --line:#1f335c;--ok:#4cd08f;--ok-bg:rgba(76,208,143,.15);
+    --bad:#ff8a80;--bad-bg:rgba(255,138,128,.15);
+    --warn:#f5c556;--warn-bg:rgba(245,197,86,.16);
+    --gold:#e2bb4a;--sh:0 8px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===== HEADER ===== */
+header{
+  position:sticky;top:0;z-index:20;
+  background:radial-gradient(circle at 88% -20%,rgba(201,162,39,.25),transparent 48%),linear-gradient(135deg,#021d52,#04358a 58%,#0a55d1);
+  color:#fff;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 14px;
+  border-bottom:2px solid var(--gold);box-shadow:0 4px 18px rgba(2,20,58,.24);
+}
+.hi{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-ic{
+  width:34px;height:34px;border-radius:9px;flex:none;overflow:hidden;
+  background:#043a96;border:1px solid rgba(255,255,255,.28);box-shadow:0 2px 8px rgba(0,0,0,.22);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;
+}
+.brand-ic img{width:100%;height:100%;display:block;object-fit:cover}
+.brand-t{min-width:0}
+header h1{margin:0;font-size:1.12rem;line-height:1.15;font-weight:700;letter-spacing:.01em}
+.brand-sub{font-size:.74rem;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hpill{
+  flex:none;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font-size:.74rem;font-weight:700;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;
+  max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hpill .dot{width:7px;height:7px;border-radius:50%;flex:none;background:#f5c556}
+.hpill.ok .dot{background:#4cd08f}
+
+/* ===== LAYOUT & SURFACES ===== */
+main{max-width:520px;margin:0 auto;padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
+.p{
+  background:var(--p);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin-bottom:14px;box-shadow:var(--sh);
+}
+.p.sso-box{border:2px solid var(--blue);box-shadow:0 10px 28px rgba(4,58,150,.18)}
+h2{margin:0 0 10px;font-size:1.05rem;line-height:1.3;font-weight:700;letter-spacing:-.01em}
+.sec-lbl{
+  font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--mute);margin:18px 4px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+label{display:block;font-size:.84rem;font-weight:600;margin:13px 0 5px;color:var(--ink)}
+label.chk{display:flex;align-items:center;gap:10px;font-weight:500;font-size:.9rem;margin:12px 0;cursor:pointer}
+input,select{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--bg);color:var(--ink);font:inherit;font-size:16px;
+  transition:border-color .15s,box-shadow .15s;-webkit-appearance:none;appearance:none;
+}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235b6c8b' d='M1.4 0 6 4.6 10.6 0 12 1.4l-6 6-6-6z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;
+}
+input:focus,select:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+input[type=checkbox]{
+  width:19px;height:19px;flex:none;margin:0;padding:0;-webkit-appearance:checkbox;appearance:checkbox;
+  accent-color:var(--blue);
+}
+
+/* ===== BUTTONS ===== */
+button{
+  margin-top:14px;padding:11px 16px;border:1px solid transparent;border-radius:11px;
+  background:var(--blue);color:#fff;font:inherit;font-size:.95rem;font-weight:600;
+  cursor:pointer;min-height:44px;transition:background .15s,transform .1s,border-color .15s;
+}
+@media(prefers-color-scheme:dark){button:not(.alt):not(.hero-scan):not(.seg-b){color:#04112b}}
+button:hover{background:var(--blue2)}
+button:active{transform:scale(.98)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.alt{background:transparent;color:var(--blue);border-color:var(--line)}
+button.alt:hover{background:var(--blue-soft);border-color:var(--blue)}
+button#out{
+  width:100%;margin-top:6px;color:var(--bad);border-color:rgba(198,40,40,.32);background:var(--p);
+}
+button#out:hover{background:var(--bad-bg);border-color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1;margin-top:0}
+
+/* Segmented control */
+.seg{
+  display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--bg2);
+  border:1px solid var(--line);margin-bottom:12px;
+}
+.seg .seg-b{
+  flex:1;margin:0;min-height:38px;padding:7px 10px;border-radius:9px;border:0;
+  background:transparent;color:var(--mute);font-size:.86rem;font-weight:700;
+}
+.seg .seg-b.on{
+  background:var(--p);color:var(--blue);box-shadow:0 2px 8px rgba(8,29,74,.10);
+}
+@media(prefers-color-scheme:dark){
+  .seg .seg-b.on{background:#182d59;color:#fff}
+}
+
+/* Hero QR Scanner CTA */
+.hero-scan{
+  width:100%;margin:0 0 14px;padding:13px 15px;border-radius:var(--r);border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(135deg,#043284,#0a56d6);color:#fff;
+  display:flex;align-items:center;gap:12px;text-align:left;
+  box-shadow:0 8px 22px rgba(4,58,150,.26);
+}
+.hero-scan:hover{background:linear-gradient(135deg,#053c9e,#1264eb)}
+.hero-scan .hic{
+  width:40px;height:40px;border-radius:11px;flex:none;
+  background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;
+}
+.hero-scan .htxt{flex:1;min-width:0}
+.hero-scan .htxt b{display:block;font-size:.98rem;line-height:1.2}
+.hero-scan .htxt small{display:block;font-size:.78rem;opacity:.85;font-weight:400;margin-top:2px}
+.hero-scan .harr{font-size:1.2rem;opacity:.85;flex:none}
+
+/* Staff banner */
+.staff-link{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  text-decoration:none;color:var(--ink);font-weight:700;
+  background:var(--p);border:1px solid var(--line);border-left:4px solid var(--gold);
+  border-radius:var(--r);padding:14px 16px;margin-bottom:14px;box-shadow:var(--sh);
+}
+.staff-link small{display:block;font-weight:400;font-size:.8rem;color:var(--mute)}
+.staff-link .arr{color:var(--blue);font-size:1.15rem}
+
+/* Messages & badges */
+.m{
+  margin:12px 0;padding:10px 12px;border-left:4px solid var(--blue);
+  background:var(--blue-soft);border-radius:8px;font-size:.88rem;line-height:1.4;
+}
+.m.ok{border-color:var(--ok);background:var(--ok-bg)}
+.m.bad{border-color:var(--bad);background:var(--bad-bg)}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  font-size:.76rem;font-weight:700;background:var(--bg2);color:var(--mute);
+}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.mute{color:var(--mute);font-size:.84rem}
+.cup{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--blue)}
+
+/* Lists */
+ul{list-style:none;margin:0;padding:0}
+li{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px solid var(--line);font-size:.9rem;
+}
+li:last-child{border-bottom:0}
+li .sub-btn{margin:0;min-height:36px;padding:6px 12px;font-size:.84rem;border-radius:9px;flex:none}
+
+/* ===== WALLET CARDS (100% compatibile Safari iOS 15.8 / iPhone SE — zero cqw, zero color-mix) ===== */
+.wal{margin:0 0 16px}
+.wal-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 8px}
+.wal-bar h2{margin:0;font-size:.98rem}
+.wal-cnt{font-size:.76rem;font-weight:700;color:var(--mute);background:var(--bg2);padding:3px 9px;border-radius:999px}
+.wi{display:flex;flex-direction:column;gap:14px}
+
+.wc{
+  position:relative;display:flex;flex-direction:column;width:100%;min-height:208px;
+  border-radius:16px;overflow:hidden;border:1px solid #bfd0eb;
+  background:#f7faff;color:#0b1f42;
+  box-shadow:0 10px 26px rgba(4,28,84,.18),inset 0 1px 0 rgba(255,255,255,.75);
+  isolation:isolate;
+}
+.wc::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.wc::after{
+  content:"";position:absolute;z-index:0;right:-16px;bottom:8px;width:155px;height:155px;
+  opacity:.17;pointer-events:none;background:center/contain no-repeat;
+}
+.wc .h{
+  position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 14px;color:#fff;border-bottom:3px solid #c9a227;
+}
+.wc .h b{font-size:.94rem;line-height:1.15;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .h small{
+  font-size:.66rem;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-width:0;color:#fff;text-align:right;font-weight:500;
+}
+.wc .bd{
+  position:relative;z-index:1;flex:1;display:flex;align-items:flex-start;gap:12px;
+  padding:12px 14px 11px;
+}
+.wc .mrz{
+  position:relative;z-index:1;padding:6px 12px;
+  font:700 10.5px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  border-top:1px dashed #a4b7dc;background:#e4ecf9;color:#273b63;
+}
+.wc .lc{flex:none;width:74px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.wc .av{
+  width:74px;height:74px;border-radius:11px;flex:none;
+  background:linear-gradient(155deg,#043a96,#3c6fd6);color:#fff;
+  font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  border:2px solid #fff;box-shadow:0 0 0 1px #bfd0eb,0 4px 12px rgba(4,28,84,.18);
+  overflow:hidden;position:relative;
+}
+.wc .av.sk{background:#dce5f6}
+.wc .av img{
+  display:block;width:100%;height:100%;object-fit:cover;
+  image-rendering:-webkit-optimize-contrast;image-rendering:pixelated;
+}
+.wc .chip{
+  width:36px;height:26px;border-radius:6px;margin:0 auto;
+  background:linear-gradient(135deg,#e6c866,#c89c24 52%,#f0dc8c);
+  border:1px solid rgba(107,79,8,.42);position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+}
+.wc .chip::before,.wc .chip::after{content:"";position:absolute;border:1px solid rgba(107,79,8,.35)}
+.wc .chip::before{inset:5px 0;border-left:0;border-right:0}
+.wc .chip::after{inset:0 11px;border-top:0;border-bottom:0}
+.wc .bars{
+  height:22px;border-radius:3px;opacity:.75;
+  background:repeating-linear-gradient(90deg,#1b245c 0 2px,transparent 2px 4px,#1b245c 4px 7px,transparent 7px 9px);
+}
+.wc .g{
+  flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-content:start;
+}
+.wc .g>div{min-width:0}
+.wc .s2{grid-column:1 / -1}
+.wc small{
+  display:block;font-size:10px;line-height:1.15;text-transform:uppercase;
+  letter-spacing:.04em;color:#576989;font-weight:600;margin-bottom:1px;
+}
+.wc .g b{display:block;font-size:13px;line-height:1.25;color:#0b1f42;overflow-wrap:anywhere;word-break:break-word}
+.wc .g em{display:block;font-style:normal;font-size:10.5px;line-height:1.2;color:#576989;overflow-wrap:anywhere;margin-top:1px}
+.wc .u b{font:600 11px/1.25 ui-monospace,Menlo,Consolas,monospace}
+.wc .dots{letter-spacing:2px;color:#6c7d9c;font-weight:400}
+
+/* Theme: Carta d'Identità */
+.wc.id .h{background:linear-gradient(135deg,#02225e,#043a96 58%,#0d5ae0)}
+.wc.id::before{
+  background:
+    repeating-radial-gradient(circle at 86% 108%,transparent 0 7px,rgba(4,58,150,.055) 7px 8px),
+    repeating-radial-gradient(circle at 8% -12%,transparent 0 9px,rgba(201,162,39,.075) 9px 10px);
+}
+.wc.id::after{background-image:var(--stemma,url("USSEcoat.png"));opacity:.20}
+
+/* Theme: Tessera Fiscale */
+.wc.fisc{background:#f9fdfb;border-color:#bddac9}
+.wc.fisc .h{background:linear-gradient(135deg,#064424,#0b7a4b 58%,#16a868);border-bottom-color:#dff3e8}
+.wc.fisc::before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(11,122,75,.055) 5px 6px)}
+.wc.fisc::after{background-image:var(--stemma,url("IVIDU.png"));opacity:.19}
+.wc.fisc .mrz{background:#e2f2e8;border-top-color:#9cc7b0;color:#144d31}
+
+/* Theme: Tessera Elettorale */
+.wc.elet{background:#fffdf0;border-color:#e4ce72}
+.wc.elet .h{background:linear-gradient(135deg,#e5a900,#ffd13b 58%,#ffe585);color:#3a2d00;border-bottom-color:#8a6c10}
+.wc.elet .h small{color:#564200;opacity:1}
+.wc.elet::before{
+  background:
+    repeating-linear-gradient(115deg,transparent 0 6px,rgba(184,146,31,.085) 6px 7px),
+    repeating-linear-gradient(65deg,transparent 0 11px,rgba(138,109,18,.065) 11px 12px);
+}
+.wc.elet::after{background-image:var(--disegno-elet);width:220px;height:110px;right:-16px;bottom:22px;opacity:.22}
+.wc.elet .mrz{background:#faf0bd;border-top-color:#dfc659;color:#4f3d00}
+.wc.elet .bars{background:repeating-linear-gradient(90deg,#3b2e00 0 2px,transparent 2px 4px,#3b2e00 4px 7px,transparent 7px 9px)}
+
+/* Theme: Tessera di Partito (compatibile iOS 15, nessun color-mix) */
+.wc.par{background:#fff7f8;border-color:#e2b7be}
+.wc.par .h{
+  background-color:var(--pc,#8e1b2e);
+  background-image:linear-gradient(135deg,rgba(0,0,0,.32),rgba(255,255,255,.08));
+  border-bottom-color:rgba(255,255,255,.85);
+}
+.wc.par::before{background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(142,27,46,.055) 6px 7px)}
+.wc.par::after{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%238e1b2e' d='M50 6l12.3 25.6 28 3.8-20.4 19.5 5.1 27.9L50 69l-25 13.8 5.1-27.9L9.7 35.4l28-3.8z'/%3E%3C/svg%3E");
+  opacity:.12;
+}
+.wc.par .mrz{background:#f5e1e4;border-top-color:#dbaab2;color:#5c1120}
+.wc.par .bars{background:repeating-linear-gradient(90deg,#5e0f1e 0 2px,transparent 2px 4px,#5e0f1e 4px 7px,transparent 7px 9px)}
+.wc.par.rev{filter:grayscale(1);opacity:.72}
+
+/* Responsive tweaks for iPhone SE (320px–380px) */
+@media(max-width:390px){
+  main{padding:12px 10px calc(40px + env(safe-area-inset-bottom,0px))}
+  .wc{min-height:192px;border-radius:14px}
+  .wc .h{padding:8px 11px}
+  .wc .h b{font-size:.84rem}
+  .wc .h small{font-size:.6rem}
+  .wc .bd{padding:10px 11px;gap:10px}
+  .wc .lc{width:58px;gap:6px}
+  .wc .av{width:58px;height:58px;border-radius:9px;font-size:22px}
+  .wc .chip{width:30px;height:21px}
+  .wc .g{gap:6px 8px}
+  .wc small{font-size:9px}
+  .wc .g b{font-size:12px}
+  .wc .g em{font-size:10px}
+  .wc .u b{font-size:10px}
+  .wc .mrz{font-size:9.5px;padding:5px 10px}
+}
+
+/* ===== QR LOGIN & SCANNER ===== */
+.qrb{text-align:center;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.qrb h2{margin-bottom:4px}
+.qrb .oppure{
+  margin:16px 0 0;font-size:.82rem;color:var(--mute);
+  display:flex;align-items:center;gap:10px;
+}
+.qrb .oppure::before,.qrb .oppure::after{content:"";flex:1;height:1px;background:var(--line)}
+#estji-login{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;margin:12px 0}
+#estji-login>*{margin-left:auto;margin-right:auto}
+#estji-login canvas,#estji-login img,#estji-login svg{
+  display:block;margin:0 auto;max-width:100%;height:auto;background:#fff;padding:10px;
+  border-radius:12px;border:1px solid var(--line);
+}
+#estji-login button{width:auto;margin-top:0}
+
+.num-row button{font-size:1.35rem;font-weight:800;min-height:54px;letter-spacing:.04em}
+
+#scn{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}
+#scn video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scn-fr{
+  position:relative;width:70vw;max-width:300px;height:70vw;max-height:300px;
+  border:3px solid var(--gold);border-radius:20px;box-shadow:0 0 0 100vmax rgba(0,0,0,.58);
+}
+.scn-b{
+  position:absolute;left:0;right:0;bottom:0;
+  padding:16px 16px calc(26px + env(safe-area-inset-bottom,0px));text-align:center;color:#fff;
+}
+.scn-b p{margin:0 0 10px;font-size:.95rem;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.scn-b button{min-width:52%;background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.7)}
+
+/* ===== ACCORDIONS ===== */
+details>summary{
+  cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  font-weight:700;font-size:1rem;line-height:1.3;min-height:28px;-webkit-tap-highlight-color:transparent;
+}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{
+  content:"+";font-size:1.35rem;line-height:1;color:var(--blue);font-weight:600;
+  width:28px;height:28px;border-radius:8px;background:var(--blue-soft);
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+}
+details[open]>summary::after{content:"\2212"}
+details[open]>summary{margin-bottom:10px}
+details>summary:focus-visible{outline:3px solid var(--gold);outline-offset:4px;border-radius:8px}
+details.sub{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+.dc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head><body>
+<header>
+  <div class="hi">
+    <div class="brand">
+      <div class="brand-ic"><img src="id-icon-512.png" alt="Estji ID" onerror="this.outerHTML='E'"></div>
+      <div class="brand-t">
+        <h1>Estji ID</h1>
+        <div class="brand-sub">Identità digitale · USSE</div>
+      </div>
+    </div>
+    <div id="hpill"></div>
+  </div>
+</header>
+<main id="app"></main>
+<div id="scn" hidden role="dialog" aria-modal="true" aria-label="Scansiona QR"><video id="scv" playsinline muted></video><div class="scn-fr"></div><div class="scn-b"><p id="scs"></p><button class="alt" id="scx" type="button">Annulla</button></div></div>
+<script src="https://ews-rose.vercel.app/estji-login.js"></script>
 <script>
 var $=function(s){return document.querySelector(s)},esc=function(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 var vista="pub",ip=null;
 if("serviceWorker" in navigator)navigator.serviceWorker.register("id-sw.js").catch(function(){});
 function risolvi(n){n=String(n||"").trim();if(!n)return Promise.resolve(null);var k="estji_uuid_"+n.toLowerCase();
   try{var c=localStorage.getItem(k);if(c)return Promise.resolve(JSON.parse(c))}catch(e){}
-  return fetch("https://playerdb.co/api/player/minecraft/"+encodeURIComponent(n)).then(function(r){return r.json()}).then(function(j){var p=j&&j.success&&j.data&&j.data.player;if(!p)return null;var o={uuid:p.id,nome:p.username};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}).catch(function(){return undefined})}
+  return fetch("https://playerdb.co/api/player/minecraft/"+encodeURIComponent(n)).then(function(r){return r.json()}).then(function(j){var p=j&&j.success&&j.data&&j.data.player;if(!p)return null;var o={uuid:p.id,raw:p.raw_id||String(p.id||"").replace(/-/g,""),nome:p.username};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}).catch(function(){return undefined})}
 function uuidMc(){if(!me||me.uuid||me._ur)return;me._ur=1;risolvi(me.nick).then(function(r){if(r&&r.uuid&&me){me.uuid=r.uuid;render()}})}
-var STMAP={},ALIAS={TRD:"TDR",EBHAN:"EBHN",BSHSX:"BSHS"};
+var STMAP={},ALIAS={TRD:"TDR",EBHAN:"EBHN",BSHSX:"BSHS",EFA:"EFAL"};
 function statoDaId(id){var p=String(id||"").split("-")[0];p=ALIAS[p]||p;var s=STMAP[p];return typeof s==="string"?s:(s&&s.nome)||""}
 function statoDi(m){return statoDaId(m.residenza)}
 function dettResid(m){return esc(m.indirizzo||m.indirizzoResidenza||"")}
 function resid(m){var n=m.residenzaNome||m.residenza||((m.stato||"")+(m.sezione?" · "+m.sezione:"")),s=statoDi(m);return n+(s?" · "+s:"")}
-function testa(m){var l=esc(String(m.nick||"?").charAt(0).toUpperCase()),k=m.uuid||m.nick;
-  if(!k)return l;
-  return'<img src="https://mc-heads.net/avatar/'+encodeURIComponent(k)+'/128" alt="'+esc(m.nick)+'" width="76" height="76" onerror="this.parentNode.classList.remove(\'sk\');this.outerHTML=\''+l+'\'">'}
+
+/* Avatar Minecraft con catena di ripiego multi-servizio (se un provider fallisce prova il successivo) */
+function avUrls(m){
+  var nick=String(m&&m.nick||"").trim(),uuid=String(m&&m.uuid||"").trim(),raw=uuid.replace(/-/g,""),u=[];
+  if(nick)u.push("https://minotar.net/helm/"+encodeURIComponent(nick)+"/128.png");
+  if(raw)u.push("https://api.mineatar.io/face/"+encodeURIComponent(raw)+"?scale=16&overlay=true");
+  if(raw||nick)u.push("https://crafthead.net/helm/"+encodeURIComponent(raw||nick)+"/128");
+  if(uuid||nick)u.push("https://mc-heads.net/avatar/"+encodeURIComponent(uuid||nick)+"/128");
+  if(raw)u.push("https://crafatar.com/avatars/"+encodeURIComponent(raw)+"?size=128&overlay");
+  return u;
+}
+window._avErr=function(img){
+  var list=(img.getAttribute("data-fb")||"").split("|").filter(Boolean);
+  var i=(parseInt(img.getAttribute("data-fi"),10)||0)+1;
+  if(i<list.length){img.setAttribute("data-fi",String(i));img.src=list[i];return}
+  var p=img.parentNode;if(p)p.classList.remove("sk");
+  img.outerHTML=esc(img.getAttribute("data-l")||"?");
+};
+function testa(m){
+  var l=esc(String(m&&m.nick||"?").charAt(0).toUpperCase()),u=avUrls(m);
+  if(!u.length)return l;
+  return'<img src="'+esc(u[0])+'" data-fb="'+esc(u.join("|"))+'" data-fi="0" data-l="'+l+'" alt="'+esc(m.nick||"")+'" width="76" height="76" referrerpolicy="no-referrer" decoding="async" onerror="_avErr(this)">';
+}
+
 function dt(v){if(v==null||v==="")return null;var d;if(typeof v==="number")d=new Date(v<1e12?v*1000:v);else{var s=String(v).trim(),r=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/);d=r?new Date(+r[3],+r[2]-1,+r[1]):new Date(s)}return isNaN(d.getTime())?null:d}
 function fd(d){return d?("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear():"—"}
 function sca(m,k){if(m.revocati&&m.revocati[k])return"Revocata dallo staff";var e=dt(m[k])||dt(m.emissione)||dt(m.registrazione)||dt(m.iscritto);if(!e)return"—";var f=new Date(e.getTime());f.setDate(f.getDate()+365);return"Fino al "+fd(f)+(f<new Date()?" (scaduta)":"")}
@@ -137,11 +446,13 @@ function wallet(m){
   var full=vista==="full",dots='<span class="dots">••••••••</span>',foto='<div class="av sk">'+testa(m)+'</div>',cup=full&&m.cup?esc(m.cup):dots,reg=fd(dt(m.registrazione||m.registrato||m.iscritto));
   var C={};
   var car=(m.ruoli||[]).concat((m.incarichi||[]).map(function(x){return (x.ruolo?x.ruolo.charAt(0).toUpperCase()+x.ruolo.slice(1):"Incarico")+" · "+(x.luogoNome||x.luogo)}));
-  C.id=wc("id","USSE · Carta d\'Identità",foto+'<div class="g">'+f("NickName",esc(m.nick))+f("Estji ID",esc(m.id))+f("Residenza",esc(resid(m)),"",dettResid(m))+f("Cariche e ruoli",esc(car.join(", ")||"Nessuna"))+f("Data di registrazione",esc(reg))+f("Validità",esc(sca(m,"emissioneId")))+f("Discord",full&&m.discord?esc(m.discord):dots)+f("UUID di gioco",full&&m.uuid?esc(m.uuid):dots,"u")+'</div>',"P<EST<"+cl(m.nick)+"<<<"+cl(m.id)+"<<"+String(m.iscritto||"").replace(/\D/g,""));
+  C.id=wc("id","USSE · Carta d\'Identità",'<div class="lc">'+foto+'<div class="chip" aria-hidden="true"></div></div><div class="g">'+f("NickName",esc(m.nick))+f("Estji ID",esc(m.id))+f("Residenza",esc(resid(m)),"",dettResid(m))+f("Cariche e ruoli",esc(car.join(", ")||"Nessuna"))+f("Registrazione",esc(reg))+f("Validità",esc(sca(m,"emissioneId")))+f("Discord",full&&m.discord?esc(m.discord):dots)+f("UUID di gioco",full&&m.uuid?esc(m.uuid):dots,"u")+'</div>',"P<EST<"+cl(m.nick)+"<<<"+cl(m.id)+"<<"+String(m.iscritto||"").replace(/\D/g,""));
   C.fisc=wc("fisc","USSE · Tessera fiscale",'<div class="lc">'+foto+'</div><div class="g">'+f("Intestatario",esc(m.nick))+f("Stato",m.verificato?"Verificato":"In verifica")+f("Codice fiscale (CUP)",cup,"s2")+f("Residenza fiscale",esc(resid(m)),"s2",dettResid(m))+f("Iscritto dal",esc(fd(dt(m.iscrittoFisc||m.iscritto))))+f("Validità",esc(sca(m,"emissioneFisc")))+'</div>',"F<EST<"+cl(m.nick)+"<<"+(full?cl(m.cup):"<<<<<<<<"));
   C.elet=wc("elet","USSE · Tessera elettorale",'<div class="lc">'+foto+'<div class="bars"></div></div><div class="g">'+f("Nome",esc(m.nick),"s2")+f("Residenza elettorale",esc(resid(m)),"s2",dettResid(m))+f("Codice elettorale",cup)+f("Validità",esc(sca(m,"emissioneElet")))+'</div>',"E<EST<"+cl(m.nick)+"<<"+(full?cl(m.cup):"<<<<<<<<"));
+  var nDoc=3+(CARTE?CARTE.length:0);
   var cards=["id","fisc","elet"].map(function(k){return C[k]}).join("")+(CARTE||[]).map(function(c){return cartaPar(c,m,full,foto,dots)}).join("");
-  return'<div class="row" style="margin-top:0"><button class="'+(full?"alt":"")+'" data-v="pub">Dati nascosti</button><button class="'+(full?"":"alt")+'" data-v="full">Dati completi</button></div><div class="wal"><div class="wi">'+cards+'</div></div>'}
+  return'<div class="wal"><div class="wal-bar"><h2>Portafoglio documenti</h2><span class="wal-cnt">'+nDoc+' carte</span></div><div class="seg" role="tablist"><button type="button" class="seg-b'+(full?"":" on")+'" data-v="pub">Dati nascosti</button><button type="button" class="seg-b'+(full?" on":"")+'" data-v="full">Dati completi</button></div><div class="wi">'+cards+'</div></div>'}
+
 var UE=[["at","Austria"],["be","Belgio"],["bg","Bulgaria"],["hr","Croazia"],["cy","Cipro"],["cz","Cechia"],["dk","Danimarca"],["ee","Estonia"],["fi","Finlandia"],["fr","Francia"],["de","Germania"],["gr","Grecia"],["hu","Ungheria"],["ie","Irlanda"],["it","Italia"],["lv","Lettonia"],["lt","Lituania"],["lu","Lussemburgo"],["mt","Malta"],["nl","Paesi Bassi"],["pl","Polonia"],["pt","Portogallo"],["ro","Romania"],["sk","Slovacchia"],["si","Slovenia"],["es","Spagna"],["se","Svezia"]];
 function optUE(){return UE.map(function(c){return'<option value="'+c[0]+'">'+esc(c[1])+'</option>'}).join("")}
 function deleg(m){var v=String(m.delegazione||"").toLowerCase();for(var i=0;i<UE.length;i++)if(UE[i][0]===v||UE[i][1].toLowerCase()===v)return UE[i];return null}
@@ -163,9 +474,9 @@ try{REGF=JSON.parse(sessionStorage.getItem("estji_regf")||"{}")}catch(e){}
 function fdt(t){var d=new Date(t);return fd(d)+" "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
 function discordCampo(){if(!DCON)return'<input id="d" maxlength="40" autocomplete="off">';
   return DCT?'<div class="m ok">Discord verificato: <b>'+esc(DCN)+'</b> ✓</div>':'<button class="alt" id="dcv" type="button" style="width:100%;margin-top:0">Verifica con Discord</button><p class="mute">Accedi a Discord per confermare che l\'account è tuo.</p>'}
-function discordRiga(m){var st=m.discordVerificato?'<span class="cup">✓ verificato</span>':'<span class="mute">non verificato</span>';
-  return'<p style="margin:0 0 6px">Discord: <b>'+esc(m.discord||"—")+'</b> '+st+'</p>'+((DCON&&!m.discordVerificato)?'<button class="alt" id="dcl" style="width:100%;margin-top:4px">Collega e verifica Discord</button>':'')}
-function staffLink(m){return m.staff?'<a class="p" href="staff.html" style="display:block;text-decoration:none;color:var(--blue);font-weight:700">Pannello staff →</a>':''}
+function discordRiga(m){var st=m.discordVerificato?'<span class="badge ok">✓ verificato</span>':'<span class="badge warn">non verificato</span>';
+  return'<div class="dc-row"><span>Discord: <b>'+esc(m.discord||"—")+'</b></span>'+st+'</div>'+((DCON&&!m.discordVerificato)?'<button class="alt" id="dcl" style="width:100%;margin-top:4px">Collega e verifica Discord</button>':'')}
+function staffLink(m){return m.staff?'<a class="staff-link" href="staff.html"><span>Pannello staff<small>Gestisci identità, ruoli, incarichi e registro</small></span><span class="arr">→</span></a>':''}
 function dcVai(scopo){try{sessionStorage.setItem("estji_regf",JSON.stringify(REGF))}catch(e){}
   api("/api/idx",{azione:"discord-avvia",scopo:scopo}).then(function(d){location.href=d.url},function(e){M=["bad",e.message];render()})}
 function caricaSic(){api("/api/idx",{azione:"sicurezza"}).then(function(d){SIC=d;render()}).catch(function(e){SICL=0;SIC=null;if(e.status===401&&me){esci();render()}})}
@@ -173,39 +484,46 @@ function sessioniBlocco(){
   var h='<details class="sub" data-d="ses"'+ap('ses')+'><summary>Sessioni e avvisi'+(SIC&&SIC.avvisi.length?' ('+SIC.avvisi.length+')':'')+'</summary>';
   if(!SIC)return h+'<p class="mute">Caricamento…</p></details>';
   if(SIC.avvisi.length)h+='<p class="mute"><b>Avvisi di sicurezza</b></p><ul>'+SIC.avvisi.map(function(a){return'<li><span>'+esc(a.testo)+'<br><span class="mute">'+esc(fdt(a.t))+'</span></span></li>'}).join("")+'</ul><button class="alt" id="avc" style="width:100%">Cancella avvisi</button>';
-  h+='<p class="mute" style="margin-top:14px"><b>Dispositivi con accesso attivo</b></p><ul>'+SIC.sessioni.map(function(s){return'<li><span><b>'+esc(s.etichetta)+'</b>'+(s.corrente?' · <span class="cup">questa sessione</span>':'')+'<br><span class="mute">IP '+esc(s.ip)+' · '+esc(s.metodo)+' · '+esc(fdt(s.creata))+'</span></span></li>'}).join("")+'</ul>';
-  h+='<div class="row"><button class="alt" id="sxa">Esci dagli altri dispositivi</button><button class="alt" id="sxt">Esci da tutti i dispositivi</button></div>';
-  h+='<label><input type="checkbox" id="avt"'+(me&&me.avvisiTutti?" checked":"")+'>Avvisami a ogni accesso, non solo da dispositivi nuovi</label>';
+  h+='<p class="mute" style="margin-top:12px"><b>Dispositivi con accesso attivo</b></p><ul>'+SIC.sessioni.map(function(s){return'<li><span><b>'+esc(s.etichetta)+'</b>'+(s.corrente?' <span class="badge ok">questa sessione</span>':'')+'<br><span class="mute">IP '+esc(s.ip)+' · '+esc(s.metodo)+' · '+esc(fdt(s.creata))+'</span></span></li>'}).join("")+'</ul>';
+  h+='<div class="row" style="margin-top:10px"><button class="alt" id="sxa">Esci dagli altri</button><button class="alt" id="sxt">Esci da tutti</button></div>';
+  h+='<label class="chk"><input type="checkbox" id="avt"'+(me&&me.avvisiTutti?" checked":"")+'><span>Avvisami a ogni accesso, non solo da dispositivi nuovi</span></label>';
   return h+'<p class="mute">Gli avvisi compaiono qui'+(me&&me.discordVerificato?' e arrivano anche in privato su Discord (se il bot è attivo)':'; con Discord verificato potrai riceverli anche lì')+'.</p></details>'}
 function ap(k){return OPEN[k]?' open':''}
 function msgS(k){return MS&&MS[2]===k?'<div class="m '+MS[0]+'">'+esc(MS[1])+'</div>':""}
 function askS(k,fn){MS=null;return fn().catch(function(e){MS=["bad",e.message,k];if(e.status===401&&me)esci()}).then(render)}
 function servizi(m){
-  var h='<details class="p" data-d="res"'+ap('res')+'><summary>Cambio di residenza</summary><p class="mute">Attuale: <b>'+esc(resid(m))+'</b>'+(m.indirizzo?' · '+esc(m.indirizzo):'')+'</p>';
-  if(LUOGHI&&LUOGHI.length)h+='<label for="rs">Nuova residenza</label><select id="rs">'+optLuoghi(m.residenza)+'</select><label for="rind">Indirizzo di residenza</label><input id="rind" maxlength="80" autocomplete="off" value="'+esc(m.indirizzo||"")+'"><button id="rsv">Aggiorna residenza</button>';
+  var h='<div class="sec-lbl"><span>Servizi</span></div>';
+  h+='<details class="p" data-d="res"'+ap('res')+'><summary>Cambio di residenza</summary><p class="mute" style="margin-top:0">Attuale: <b>'+esc(resid(m))+'</b>'+(m.indirizzo?' · '+esc(m.indirizzo):'')+'</p>';
+  if(LUOGHI&&LUOGHI.length)h+='<label for="rs">Nuova residenza</label><select id="rs">'+optLuoghi(m.residenza)+'</select><label for="rind">Indirizzo di residenza</label><input id="rind" maxlength="80" autocomplete="off" value="'+esc(m.indirizzo||"")+'"><button id="rsv" style="width:100%">Aggiorna residenza</button>';
   else h+='<div class="m '+(LERR?"bad":"")+'">'+(LERR?"Impossibile caricare i luoghi: "+esc(LERR):"Caricamento dei luoghi…")+'</div>';
-  h+=msgS('res')+'</details><details class="p" data-d="rin"'+ap('rin')+'><summary>Rinnovo documenti</summary><p class="mute">Ogni documento vale 365 giorni dal rilascio. Rinnovando, la nuova validità parte da oggi.</p><ul>'+DOCS.map(function(d){return'<li><span><b>'+esc(d[1])+'</b><br><span class="mute">'+esc(sca(m,d[2]))+'</span></span><button class="alt" style="margin:0" data-rin="'+d[0]+'">Rinnova</button></li>'}).join("")+'</ul>'+msgS('rin')+'</details>';
+  h+=msgS('res')+'</details><details class="p" data-d="rin"'+ap('rin')+'><summary>Rinnovo documenti</summary><p class="mute" style="margin-top:0">Ogni documento vale 365 giorni dal rilascio. Rinnovando, la nuova validità parte da oggi.</p><ul>'+DOCS.map(function(d){return'<li><span><b>'+esc(d[1])+'</b><br><span class="mute">'+esc(sca(m,d[2]))+'</span></span><button class="alt sub-btn" data-rin="'+d[0]+'">Rinnova</button></li>'}).join("")+'</ul>'+msgS('rin')+'</details>';
   return h}
 function esci(){MS=null;tok=null;me=null;sso=null;SIC=null;SICL=0;CARTE=null;CARL=0;localStorage.removeItem("estji_id_tok")}
 function carica(){
   if(!tok)return render();
   api("/api/estji",{azione:"profilo"}).then(function(d){me=d.profilo;return R?api("/api/estji",{azione:"info",id:R}).then(function(i){sso=i},function(e){sso=null;done=["bad",e.message]}):0}).catch(function(e){if(e.status===401)esci();else M=["bad",e.message]}).then(render);
 }
-function render(){uuidMc();
+function aggiornaHeader(){
+  var hp=document.getElementById("hpill");
+  if(!hp)return;
+  if(!me){hp.innerHTML="";return}
+  hp.innerHTML='<span class="hpill'+(me.verificato?' ok':'')+'"><span class="dot"></span>'+esc(me.nick)+'</span>';
+}
+function render(){uuidMc();aggiornaHeader();
   var h="";
   if(R&&!done&&!me)h+='<div class="m">Per confermare l\'accesso al portale, accedi con la tua identità.</div>';
   if(!me){
-    h+='<div class="row"><button class="'+(tab==="in"?"":"alt")+'" data-t="in">Accedi</button><button class="'+(tab==="reg"?"":"alt")+'" data-t="reg">Registrati</button></div><div class="p" style="margin-top:12px">';
-    if(tab==="in")h+=qrBlocco()+'<label for="n">Nome in gioco</label><input id="n" autocomplete="username" value="'+esc(localStorage.getItem("estji_id_nick")||"")+'"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button id="go">Accedi</button>';
-    else h+='<label for="n">Nome in gioco</label><input id="n" maxlength="16" autocomplete="off" value="'+esc(REGF.n||"")+'"><label for="d">Account Discord</label>'+discordCampo()+'<label for="s">Residenza</label>'+(LUOGHI&&LUOGHI.length?'<select id="s">'+optLuoghi()+'</select>':'<div class="m '+(LERR?"bad":"")+'">'+(LERR?"Impossibile caricare i luoghi: "+esc(LERR):LUOGHI?"Nessun luogo disponibile.":"Caricamento dei luoghi…")+'</div>')+'<label for="ind">Indirizzo di residenza</label><input id="ind" maxlength="80" autocomplete="off" value="'+esc(REGF.ind||"")+'"><label for="dg">Delegazione</label><select id="dg">'+optUE()+'</select><label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password"><label for="pw2">Ripeti la password</label><input id="pw2" type="password" autocomplete="new-password"><button id="reg"'+(LUOGHI&&LUOGHI.length?"":" disabled")+'>Crea identità</button>';
+    h+='<div class="seg"><button type="button" class="seg-b'+(tab==="in"?" on":"")+'" data-t="in">Accedi</button><button type="button" class="seg-b'+(tab==="reg"?" on":"")+'" data-t="reg">Registrati</button></div><div class="p">';
+    if(tab==="in")h+=qrBlocco()+'<label for="n">Nome in gioco</label><input id="n" autocomplete="username" value="'+esc(localStorage.getItem("estji_id_nick")||"")+'"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button id="go" style="width:100%">Accedi</button>';
+    else h+='<label for="n">Nome in gioco</label><input id="n" maxlength="16" autocomplete="off" value="'+esc(REGF.n||"")+'"><label for="d">Account Discord</label>'+discordCampo()+'<label for="s">Residenza</label>'+(LUOGHI&&LUOGHI.length?'<select id="s">'+optLuoghi()+'</select>':'<div class="m '+(LERR?"bad":"")+'">'+(LERR?"Impossibile caricare i luoghi: "+esc(LERR):LUOGHI?"Nessun luogo disponibile.":"Caricamento dei luoghi…")+'</div>')+'<label for="ind">Indirizzo di residenza</label><input id="ind" maxlength="80" autocomplete="off" value="'+esc(REGF.ind||"")+'"><label for="dg">Delegazione</label><select id="dg">'+optUE()+'</select><label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password"><label for="pw2">Ripeti la password</label><input id="pw2" type="password" autocomplete="new-password"><button id="reg" style="width:100%"'+(LUOGHI&&LUOGHI.length?"":" disabled")+'>Crea identità</button>';
     $("#app").innerHTML=h+msg()+"</div>";bind();return;
   }
   if(R){
-    h+='<div class="p"><h2>Richiesta di accesso</h2>';
+    h+='<div class="p sso-box"><h2>Richiesta di accesso</h2>';
     if(done)h+='<div class="m '+done[0]+'">'+esc(done[1])+'</div>';
     else if(sso){
-      h+='<p>Vuoi accedere a <b>'+esc(sso.portale)+'</b>?<br><span class="mute">Richiesta da: '+esc(sso.da||"browser")+'</span></p><p class="mute">Il portale vedrà:</p><ul>'+sso.permessi.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+'</ul>';
-      if(sso.numero)h+='<p><b>Scegli il numero che vedi sul PC.</b></p><div class="row">'+sso.numero.map(function(n){return'<button class="alt" data-n="'+n+'">'+n+'</button>'}).join("")+'</div>';
+      h+='<p style="margin-top:0">Vuoi accedere a <b>'+esc(sso.portale)+'</b>?<br><span class="mute">Richiesta da: '+esc(sso.da||"browser")+'</span></p><p class="mute" style="margin-bottom:4px">Il portale vedrà:</p><ul>'+sso.permessi.map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+'</ul>';
+      if(sso.numero)h+='<p><b>Scegli il numero che vedi sul PC:</b></p><div class="row num-row">'+sso.numero.map(function(n){return'<button class="alt" data-n="'+n+'">'+n+'</button>'}).join("")+'</div>';
       else h+='<button id="ok" style="width:100%">Conferma accesso</button>';
       h+='<button class="alt" id="no" style="width:100%">Non sono io</button>';
     }else h+='<div class="m bad">Richiesta non trovata o scaduta: generane una nuova sul PC.</div>';
@@ -214,8 +532,9 @@ function render(){uuidMc();
   if(!SIC&&!SICL){SICL=1;caricaSic()}
   if(!CARTE&&!CARL){CARL=1;caricaCarte()}
   h+=scanBtn();
-  h+='<div class="p">'+wallet(me)+'</div>'+servizi(me)+staffLink(me)+
-   '<div class="p"><h2>Sicurezza</h2>'+discordRiga(me)+'<label><input type="checkbox" id="tf" style="width:auto;margin-right:6px"'+(me.tf?" checked":"")+'>Verifica a due fattori attiva (livello 2)</label><details class=\"sub\" data-d=\"pw\"'+ap('pw')+'><summary>Cambia password</summary><label for=\"cp\">Password attuale</label><input id=\"cp\" type=\"password\" autocomplete=\"current-password\"><label for=\"n1\">Nuova password</label><input id=\"n1\" type=\"password\" autocomplete=\"new-password\"><label for=\"n2\">Ripeti la nuova password</label><input id=\"n2\" type=\"password\" autocomplete=\"new-password\"><button id="sv">Salva password</button></details>'+sessioniBlocco()+msg()+'</div><button class="alt" id="out">Esci</button>';
+  h+=wallet(me)+servizi(me)+staffLink(me)+
+   '<div class="sec-lbl"><span>Sicurezza e account</span></div>'+
+   '<div class="p">'+discordRiga(me)+'<label class="chk"><input type="checkbox" id="tf"'+(me.tf?" checked":"")+'><span>Verifica a due fattori attiva (livello 2)</span></label><details class="sub" data-d="pw"'+ap('pw')+'><summary>Cambia password</summary><label for="cp">Password attuale</label><input id="cp" type="password" autocomplete="current-password"><label for="n1">Nuova password</label><input id="n1" type="password" autocomplete="new-password"><label for="n2">Ripeti la nuova password</label><input id="n2" type="password" autocomplete="new-password"><button id="sv" style="width:100%">Salva password</button></details>'+sessioniBlocco()+msg()+'</div><button class="alt" id="out">Esci dall\'account</button>';
   $("#app").innerHTML=h;bind();
 }
 function ask(fn){M=null;return fn().catch(function(e){M=["bad",e.message];if(e.status===401&&me){esci()}}).then(render)}
@@ -247,8 +566,9 @@ function bind(){
   document.querySelectorAll("[data-n]").forEach(function(b){b.onclick=function(){fin("approva",{scelta:+b.getAttribute("data-n")})}});
 }
 /* ---- Accesso con QR (mostra il QR) + scanner (bottone Scansiona) ---- */
-function scanBtn(){return'<button data-scan style="width:100%;margin:0 0 16px">Scansiona QR</button>'}
-function qrBlocco(){return(typeof EstjiLogin!=="undefined"&&!R)?'<div class="qrb"><h2>Accedi con l\'app Estji ID</h2><p class="mute">Sul telefono apri l\'app, premi <b>Scansiona</b> e inquadra questo QR.</p><div id="qrslot"></div><p class="mute">Hai un QR da confermare?</p><button class="alt" data-scan style="width:100%;margin-top:0">Scansiona un QR</button><p class="oppure">oppure usa nome e password</p></div>':""}
+var QR_SVG='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3"/><rect x="7" y="7" width="4" height="4"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><path d="M13 13h4v4h-2"/></svg>';
+function scanBtn(){return'<button type="button" class="hero-scan" data-scan><span class="hic">'+QR_SVG+'</span><span class="htxt"><b>Scansiona codice QR</b><small>Conferma l\'accesso sui portali USSE</small></span><span class="harr">›</span></button>'}
+function qrBlocco(){return(typeof EstjiLogin!=="undefined"&&!R)?'<div class="qrb"><h2>Accedi con l\'app Estji ID</h2><p class="mute" style="margin-top:0">Sul telefono apri l\'app, premi <b>Scansiona</b> e inquadra questo QR.</p><div id="qrslot"></div><p class="mute">Hai un QR da confermare?</p><button type="button" class="alt" data-scan style="width:100%;margin-top:0">Scansiona un QR</button><p class="oppure">oppure usa nome e password</p></div>':""}
 var qrBox=null,qrT=0;
 function qrAccesso(){var s=document.getElementById("qrslot");if(!s||typeof EstjiLogin==="undefined")return;
   if(qrBox&&Date.now()-qrT<100000){s.appendChild(qrBox);return}
