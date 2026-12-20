@@ -161,9 +161,109 @@
       .gu-head p,.gu-eyebrow{color:#333}
       .item{break-inside:avoid;border:1px solid #bbb;border-left:4px solid #333;content-visibility:visible}
     }
+.nav{background:#fff;border-bottom:1px solid var(--bordo)}
+    .nav .in{max-width:1080px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px;padding:0 14px}
+    .nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap}
+    .nav li a{display:block;padding:10px 12px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--blu-800)}
+    .nav li a:hover{background:var(--carta-2);text-decoration:none}
+    .nav .oggi{font-size:.76rem;color:var(--mute);font-weight:600}
+
+
+    /* HERO */
+    .hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-bottom:22px}
+    .intro{background:#fff;border:1px solid var(--bordo);border-top:3px solid var(--blu-700);border-radius:6px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+    .intro .ey{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blu-700);font-weight:800}
+    .intro h2{margin:4px 0 6px;font-size:1.3rem;line-height:1.2;color:var(--blu-900)}
+    .intro p{margin:0;font-family:var(--font-tx);font-size:.95rem;color:var(--mute)}
+    .intro p b{color:var(--blu-700);font-weight:700}
+    .qs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+    .qs input{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--bordo);border-radius:5px;background:var(--carta);color:var(--ink);font:inherit;font-size:15px}
+    .qs input:focus{outline:2px solid var(--blu-600);outline-offset:-1px;background:#fff}
+    .qs button{border:1px solid var(--blu-800);background:var(--blu-800);color:#fff;padding:0 18px;border-radius:5px;font:700 .86rem/1 var(--font-ui);cursor:pointer}
+    .qs button:hover{background:var(--blu-700)}
+    .intro-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--bordo);padding-top:10px}
+    .intro-stats div{text-align:center;border-left:1px solid var(--bordo)}
+    .intro-stats div:first-child{border-left:0}
+    .intro-stats b{display:block;font-size:1.25rem;line-height:1.1;color:var(--blu-800);font-weight:800}
+    .intro-stats span{display:block;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:2px}
+
+    .ultime{background:#fff;border:1px solid var(--bordo);border-top:3px solid var(--oro);border-radius:6px;padding:12px 14px}
+    .ultime h2{margin:0 0 8px;font-size:.96rem;text-transform:uppercase;letter-spacing:.04em;color:var(--blu-900);text-align:center}
+    .ur{display:flex;align-items:center;gap:8px;padding:7px 4px;border-top:1px solid var(--bordo);color:inherit}
+    .ur:first-of-type{border-top:0}
+    .ur:hover{background:var(--carta);text-decoration:none}
+    .ur .dot{width:9px;height:9px;border-radius:50%;flex:none}
+    .ur .nm{flex:1;min-width:0;font-family:var(--font-tx);font-size:.9rem;color:var(--mute);line-height:1.2}
+    .ur .nm small{display:block;font-family:var(--font-ui);font-size:.68rem;color:var(--mute);opacity:.85}
+    .ur .nu{font-size:.8rem;font-weight:700;color:var(--blu-800);white-space:nowrap;text-align:right}
+    .ur .nu small{display:block;font-weight:600;color:var(--mute);font-size:.68rem}
+
+    /* COLONNE */
+    .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.05fr);gap:22px}
+    .col{min-width:0}
+    .col + .col{border-left:1px solid var(--bordo);padding-left:22px}
+    .blk{margin-bottom:26px}
+    .blk-h{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--blu-700);padding-bottom:7px;margin:0 0 12px}
+    .blk-h .ic{width:30px;height:30px;border-radius:7px;background:var(--blu-800);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.95rem;flex:none}
+    .blk-h h2{margin:0;font-size:1rem;color:var(--blu-900);font-weight:800}
+    .blk p{margin:0 0 10px;font-size:.88rem;color:var(--ink)}
+    .blk p.tx{font-family:var(--font-tx);font-style:italic;color:var(--mute)}
+
+    ul.sq{list-style:none;margin:0 0 12px;padding:0}
+    ul.sq li{padding:4px 0 4px 16px;position:relative;font-size:.88rem}
+    ul.sq li:before{content:"";position:absolute;left:0;top:.75em;width:7px;height:7px;background:var(--blu-600)}
+    ul.sq li small{color:var(--mute);margin-left:4px}
+
+    .btn{display:inline-block;border:1px solid var(--bordo);background:var(--carta-2);color:var(--blu-800);border-radius:4px;padding:6px 12px;font:700 .8rem/1.2 var(--font-ui);cursor:pointer}
+    .btn:hover{background:#d8e8f6;text-decoration:none}
+    .btn-r{text-align:right}
+
+    .mesi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 10px}
+    .mese{border:1px solid var(--bordo);background:#fff;color:var(--blu-800);border-radius:5px;padding:7px 4px;font:700 .78rem/1.15 var(--font-ui);text-align:center;cursor:pointer;display:block}
+    .mese small{display:block;font-weight:600;color:var(--mute);font-size:.66rem}
+    .mese:hover{background:var(--carta-2);text-decoration:none}
+    .mese.vuoto{opacity:.4;pointer-events:none}
+    .arch-sel{width:100%;padding:8px 10px;border:1px solid var(--bordo);border-radius:5px;background:var(--carta);font:inherit;font-size:15px;color:var(--ink)}
+
+    /* NOTIZIE */
+    .news{background:#fff;border:1px solid var(--bordo);border-radius:6px;padding:4px 14px}
+    .nw{padding:11px 0;border-top:1px solid var(--bordo);display:block;color:inherit}
+    .nw:first-child{border-top:0}
+    .nw:hover{text-decoration:none}
+    .nw:hover .nw-t{color:var(--blu-700)}
+    .nw-d{font-family:var(--font-tx);font-style:italic;font-size:.8rem;color:var(--mute);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .nw-t{margin:2px 0 2px;font-size:.84rem;font-weight:800;text-transform:uppercase;line-height:1.25;color:var(--blu-900);overflow-wrap:anywhere}
+    .nw-s{font-size:.78rem;color:var(--mute)}
+    .nw-l{font-family:var(--font-tx);font-style:italic;font-size:.8rem;color:var(--blu-700);display:block;text-align:right}
+    .ntag{font-family:var(--font-ui);font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:999px;color:#fff;font-size:.62rem}
+    .ntag.na{background:var(--na)}.ntag.cc{background:var(--cc)}.ntag.ct{background:var(--ct)}.ntag.ce{background:var(--ce)}
+    .nbadge{font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:999px;font-size:.62rem;background:var(--new-bg);color:var(--new-ink);font-style:normal;font-family:var(--font-ui)}
+    .news-ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.82rem;font-weight:800}
+
+
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .cols{grid-template-columns:1fr 1fr}
+      .col:nth-child(3){grid-column:1 / -1;border-left:0;padding-left:0}
+    }
+    @media (max-width:640px){
+      .cols{grid-template-columns:1fr}
+      .col + .col{border-left:0;padding-left:0}
+      .qs input{font-size:16px}
+      .arch-sel{font-size:16px}
+      .nav .oggi{display:none}
+    }
+  
+    /* ---- Vista Home / Vista Serie ---- */
+    body.v-home .only-feed, body.v-feed .only-home{display:none!important}
+    .gu-head .gu-btn{text-decoration:none}
+    @media print{.nav,#viewHome{display:none!important}}
   </style>
 </head>
 <body>
+  <script>
+    (function(){var p=new URLSearchParams(location.search),f=['fonte','anno','ente','stato','q','fascicolo','vista'].some(function(k){return p.has(k);});document.body.className=f?'v-feed':'v-home';})();
+  </script>
   <div class="top-strip">
     <div class="in">
       <span>Union der Wohlfartsstaaten von Estji · Serie Generale</span>
@@ -183,18 +283,113 @@
         <div class="gu-logo"><img src="/USSEunion.png" alt="USSE" onerror="this.outerHTML='<b style=color:#0b3d6e>GU</b>'"></div>
         <div>
           <div class="gu-eyebrow">Gazzetta Ufficiale dell'Unione</div>
-          <h1>Serie Generale</h1>
-          <p>Feed cronologico automatico di leggi, sentenze, piani CTSU e proclamazioni CEPU</p>
+          <h1><span class="only-home">Gazzetta Ufficiale</span><span class="only-feed">Serie Generale</span></h1>
+          <p class="only-home">Leggi, sentenze, piani CTSU e proclamazioni CEPU: scegli la serie e il fascicolo</p>
+          <p class="only-feed">Feed cronologico automatico di leggi, sentenze, piani CTSU e proclamazioni CEPU</p>
         </div>
       </div>
       <div class="gu-actions">
-        <button type="button" class="gu-btn" id="bReload">↻ Aggiorna</button>
-        <button type="button" class="gu-btn pri" id="bPrint">Stampa / PDF</button>
+        <a class="gu-btn pri only-home" href="?vista=feed">Serie Generale</a>
+        <a class="gu-btn only-feed" href="?">‹ Home Gazzetta</a>
+        <button type="button" class="gu-btn only-feed" id="bReload">↻ Aggiorna</button>
+        <button type="button" class="gu-btn pri only-feed" id="bPrint">Stampa / PDF</button>
       </div>
     </div>
   </header>
   <div class="tricolore" aria-hidden="true"><span class="s1"></span><span class="s2"></span><span class="s3"></span></div>
 
+  <nav class="nav" aria-label="Menu Gazzetta">
+    <div class="in">
+      <ul>
+        <li><a href="?">La Gazzetta Ufficiale</a></li>
+        <li><a href="?#serie">Serie</a></li>
+        <li><a href="?#archivio">Archivio</a></li>
+        <li><a href="?#notizie">Notizie</a></li>
+        <li><a href="?vista=feed">Ricerca</a></li>
+      </ul>
+      <span class="oggi" id="oggi"></span>
+    </div>
+  </nav>
+  <div id="viewHome" class="only-home">
+  <main>
+    <section class="hero">
+      <div class="intro">
+        <div>
+          <div class="ey">Benvenuto</div>
+          <h2>La Gazzetta Ufficiale dell'Unione</h2>
+          <p>Consente di <b>ricercare</b> e <b>consultare</b> le varie serie della Gazzetta Ufficiale: atti di NormAktiv, pronunce della Corte Costituzionale, piani CTSU e proclamazioni CEPU, raccolti in fascicoli mensili.</p>
+        </div>
+        <div class="qs">
+          <input type="search" id="qHome" placeholder="Cerca per titolo, protocollo (es. GU-2026-NA-…) o ente…" autocomplete="off">
+          <button type="button" id="bQ">Cerca</button>
+        </div>
+        <div class="intro-stats">
+          <div><b id="hTot">—</b><span>Pubblicazioni</span></div>
+          <div><b id="hFasc">—</b><span>Fascicoli</span></div>
+          <div><b id="hUlt">—</b><span>Ultimo atto</span></div>
+        </div>
+      </div>
+
+      <div class="ultime" id="serie">
+        <h2>Ultime Gazzette Pubblicate</h2>
+        <div id="ultimeOut"><div class="loader"><div class="spin"></div>Caricamento…</div></div>
+      </div>
+    </section>
+
+    <section class="cols">
+      <div class="col">
+        <div class="blk">
+          <div class="blk-h"><div class="ic">★</div><h2>Gazzetta Ufficiale</h2></div>
+          <p>Elenco delle Gazzette Ufficiali pubblicate negli <b>ultimi 6 fascicoli</b>:</p>
+          <ul class="sq" id="ultimiFasc"><li>Caricamento…</li></ul>
+          <p style="border-top:1px dotted var(--bordo);padding-top:10px"><b>Serie</b> della Gazzetta Ufficiale:</p>
+          <ul class="sq">
+            <li><a href="?vista=feed">Serie Generale</a></li>
+            <li><a href="?fonte=CC">1ª Serie Speciale · Corte Costituzionale</a></li>
+            <li><a href="?fonte=NA">2ª Serie Speciale · NormAktiv</a></li>
+            <li><a href="?fonte=CT">3ª Serie Speciale · CTSU</a></li>
+            <li><a href="?fonte=CE">4ª Serie Speciale · CEPU</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="blk" id="archivio">
+          <div class="blk-h"><div class="ic">▤</div><h2>Archivio fascicoli</h2></div>
+          <p>Scegli l'anno e apri il fascicolo del mese:</p>
+          <select class="arch-sel" id="aAnno" aria-label="Anno"></select>
+          <div class="mesi" id="aMesi"></div>
+          <p class="tx">Ogni fascicolo raccoglie tutti gli atti pubblicati nel mese, di tutte le serie.</p>
+          <div class="btn-r"><a class="btn" href="?vista=feed">Accedi all'archivio completo</a></div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-h"><div class="ic">§</div><h2>Normativa</h2></div>
+          <p>Archivio degli atti normativi numerati in versione "vigente" e "multivigente".</p>
+          <div class="btn-r"><a class="btn" href="/lex/normaktiv.html">Accedi a NormAktiv</a></div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-h"><div class="ic">▣</div><h2>Fonti</h2></div>
+          <ul class="sq">
+            <li><a href="/lex/corte.html">Corte Costituzionale</a></li>
+            <li><a href="/lex/ctsu.html">CTSU</a></li>
+            <li><a href="/CEPU.html">CEPU · Risultati elettorali</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="col" id="notizie">
+        <div class="blk">
+          <div class="blk-h"><div class="ic">✉</div><h2>Notizie</h2></div>
+          <div class="news" id="newsOut"><div class="loader"><div class="spin"></div>Caricamento…</div></div>
+          <div class="news-ft"><a href="?vista=feed">Archivio »</a><span id="newsCnt"></span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+  <div id="viewFeed" class="only-feed">
   <section class="stats" aria-label="Riepilogo pubblicazioni">
     <div class="in">
       <div class="stat"><b id="sTot">—</b><span>Pubblicazioni</span></div>
@@ -239,6 +434,8 @@
     <div class="src-status" id="srcStatus"></div>
     <div id="out"><div class="loader"><div class="spin"></div>Caricamento delle fonti ufficiali…</div></div>
   </main>
+
+  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -333,6 +530,7 @@
       });
     }
 
+    var IN_FEED = document.body.classList.contains('v-feed');
     var ALL = [], STATO_MAP = {}, curSrc = '', curFasc = '', shown = PAGE_SIZE, lastList = [];
 
     /* Lettura filtri iniziali dall'URL (?fonte=NA&anno=2026&ente=...&stato=ok&q=...&fascicolo=2026-12) */
@@ -352,8 +550,10 @@
     }
 
     function aggiornaUrl() {
+      if (!IN_FEED) return;
       try {
         var p = new URLSearchParams();
+        p.set('vista', 'feed');
         var q = (document.getElementById('fQ').value || '').trim();
         var anno = document.getElementById('fAnno').value;
         var ente = document.getElementById('fEnte').value;
@@ -584,9 +784,11 @@
       document.getElementById('sVig').textContent = vig;
       document.getElementById('sAnno').textContent = inAnno;
       document.getElementById('sUlt').textContent = ALL[0] && ALL[0].tsPub ? fmtData(ALL[0].tsPub) : '—';
+      if (!IN_FEED) disegnaHome();
     }
 
     function render() {
+      if (!IN_FEED) return;
       var q = (document.getElementById('fQ').value || '').trim().toLowerCase();
       var anno = document.getElementById('fAnno').value;
       var ente = document.getElementById('fEnte').value;
@@ -700,6 +902,81 @@
     });
     document.getElementById('bReload').addEventListener('click', function () { caricaTutto(true); });
     document.getElementById('bPrint').addEventListener('click', function () { shown = lastList.length || PAGE_SIZE; render(); window.print(); });
+
+    /* ================= HOME ================= */
+    var SERIE = [
+      { k:'GEN', nome:'Serie Generale',       col:'var(--blu-800)', q:'vista=feed' },
+      { k:'CC',  nome:'Corte Costituzionale', col:'var(--cc)',      q:'fonte=CC' },
+      { k:'NA',  nome:'NormAktiv',            col:'var(--na)',      q:'fonte=NA' },
+      { k:'CT',  nome:'CTSU',                 col:'var(--ct)',      q:'fonte=CT' },
+      { k:'CE',  nome:'CEPU',                 col:'var(--ce)',      q:'fonte=CE' }
+    ];
+    function p2(n) { return ('0' + n).slice(-2); }
+    function linkFasc(ym, serie) {
+      return '?' + (serie && serie.k !== 'GEN' ? serie.q + '&' : '') + 'fascicolo=' + encodeURIComponent(ym);
+    }
+    function labelFascHome(ym) {
+      var p = ym.split('-'), n = parseInt(p[1], 10);
+      return 'Fascicolo n. ' + n + '/' + p[0] + ' — ' + MESI[n - 1];
+    }
+    function disegnaHome() {
+      var oggi = document.getElementById('oggi');
+      if (oggi) oggi.textContent = new Date().toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+      var datati = ALL.filter(function (x) { return x.ym && x.ym !== '0000-00'; });
+      var fascSet = {};
+      datati.forEach(function (x) { fascSet[x.ym] = (fascSet[x.ym] || 0) + 1; });
+      var fascList = Object.keys(fascSet).sort().reverse();
+
+      document.getElementById('hTot').textContent = ALL.length;
+      document.getElementById('hFasc').textContent = fascList.length;
+      document.getElementById('hUlt').textContent = ALL[0] && ALL[0].tsPub ? fmtData(ALL[0].tsPub) : '—';
+
+      document.getElementById('ultimeOut').innerHTML = SERIE.map(function (s) {
+        var lista = datati.filter(function (x) { return s.k === 'GEN' || x.src === s.k; });
+        if (!lista.length) return '<div class="ur" style="opacity:.55"><span class="dot" style="background:' + s.col + '"></span><span class="nm">' + esc(s.nome) + '<small>Nessun fascicolo</small></span></div>';
+        var ult = lista[0], n = parseInt(ult.ym.split('-')[1], 10);
+        return '<a class="ur" href="' + esc(linkFasc(ult.ym, s)) + '">' +
+          '<span class="dot" style="background:' + s.col + '"></span>' +
+          '<span class="nm">' + esc(s.nome) + '<small>' + lista.length + (lista.length === 1 ? ' atto' : ' atti') + ' in archivio</small></span>' +
+          '<span class="nu">n. ' + n + ' del ' + esc(fmtData(ult.tsPub)) + '<small>Apri fascicolo ›</small></span></a>';
+      }).join('');
+
+      document.getElementById('ultimiFasc').innerHTML = fascList.slice(0, 6).map(function (ym) {
+        return '<li><a href="' + esc(linkFasc(ym)) + '">' + esc(labelFascHome(ym)) + '</a><small>(' + fascSet[ym] + ')</small></li>';
+      }).join('') || '<li>Nessun fascicolo disponibile</li>';
+
+      var anni = {};
+      fascList.forEach(function (ym) { anni[ym.split('-')[0]] = 1; });
+      var selA = document.getElementById('aAnno');
+      selA.innerHTML = Object.keys(anni).sort().reverse().map(function (a) { return '<option value="' + a + '">' + a + '</option>'; }).join('') || '<option>—</option>';
+      function mesi() {
+        var a = selA.value;
+        document.getElementById('aMesi').innerHTML = MESI.map(function (m, i) {
+          var ym = a + '-' + p2(i + 1), c = fascSet[ym] || 0;
+          return c
+            ? '<a class="mese" href="' + esc(linkFasc(ym)) + '">' + m.slice(0, 3) + '<small>' + c + (c === 1 ? ' atto' : ' atti') + '</small></a>'
+            : '<span class="mese vuoto">' + m.slice(0, 3) + '<small>—</small></span>';
+        }).join('');
+      }
+      selA.onchange = mesi; mesi();
+
+      var now = Date.now(), news = ALL.slice(0, 5);
+      document.getElementById('newsOut').innerHTML = news.length ? news.map(function (x) {
+        var isNew = x.tsPub && (now - x.tsPub) >= 0 && (now - x.tsPub) <= SETTE_GG;
+        return '<a class="nw" href="' + esc(x.url) + '">' +
+          '<div class="nw-d">' + esc(fmtData(x.tsPub)) + ' <span class="ntag ' + x.src.toLowerCase() + '">' + esc(x.srcNome) + '</span>' + (isNew ? ' <span class="nbadge">Nuovo</span>' : '') + '</div>' +
+          '<div class="nw-t">' + esc(x.titolo) + '</div>' +
+          (x.desc ? '<div class="nw-s">' + esc(x.desc.length > 110 ? x.desc.slice(0, 110) + '…' : x.desc) + '</div>' : '') +
+          '<span class="nw-l">Leggi la notizia</span></a>';
+      }).join('') : '<div class="loader">Nessuna notizia disponibile.</div>';
+      document.getElementById('newsCnt').textContent = ALL.length ? 'ultime ' + news.length + ' di ' + ALL.length : '';
+    }
+    function cercaHome() {
+      var q = (document.getElementById('qHome').value || '').trim();
+      location.href = '?' + (q ? 'q=' + encodeURIComponent(q) : 'vista=feed');
+    }
+    document.getElementById('bQ').addEventListener('click', cercaHome);
+    document.getElementById('qHome').addEventListener('keydown', function (e) { if (e.key === 'Enter') cercaHome(); });
 
     caricaTutto(false);
   })();
