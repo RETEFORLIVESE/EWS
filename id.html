@@ -511,11 +511,25 @@ function aggiornaHeader(){
   if(!me){hp.innerHTML="";return}
   hp.innerHTML='<span class="hpill'+(me.verificato?' ok':'')+'"><span class="dot"></span>'+esc(me.nick)+'</span>';
 }
-function render(){uuidMc();aggiornaHeader();
+/* --- Fix tastiera iPhone: niente re-render mentre si scrive in un campo ---
+   Le risposte di rete (es. /api/organi) chiamano render() e ricostruiscono tutto #app:
+   se l'utente ha appena toccato la password, il campo viene distrutto e la tastiera sparisce. */
+var RPEND=0,RSIG="";
+function digita(){var a=document.activeElement;return !!(a&&a.closest&&a.closest("#app")&&(a.tagName==="TEXTAREA"||(a.tagName==="INPUT"&&!/^(checkbox|radio|button|submit|reset|file|range|color)$/.test(a.type))))}
+function render(){if(digita()){RPEND=1;return}RPEND=0;renderNow()}
+function renderNow(){
+  var app=document.getElementById("app"),sig=String(typeof tab!=="undefined"?tab:"")+"|"+(typeof me!=="undefined"&&me?1:0)+"|"+String(typeof vista!=="undefined"?vista:""),sv={};
+  if(app&&sig===RSIG)app.querySelectorAll("input[id],textarea[id]").forEach(function(el){if(!/^(checkbox|radio|button|submit)$/.test(el.type)&&el.value)sv[el.id]=el.value});
+  renderRaw();RSIG=sig;
+  Object.keys(sv).forEach(function(k){var el=document.getElementById(k);if(el&&!el.value)el.value=sv[k]});
+}
+document.addEventListener("focusout",function(){if(!RPEND)return;setTimeout(function(){if(RPEND&&!digita()){RPEND=0;renderNow()}},200)});
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target&&e.target.id==="pw"){var b=document.getElementById("go");if(b){e.preventDefault();b.click()}}});
+function renderRaw(){uuidMc();aggiornaHeader();
   var h="";
   if(!me){
     h+='<div class="seg"><button type="button" class="seg-b'+(tab==="in"?" on":"")+'" data-t="in">Accedi</button><button type="button" class="seg-b'+(tab==="reg"?" on":"")+'" data-t="reg">Registrati</button></div><div class="p">';
-    if(tab==="in")h+=qrBlocco()+'<label for="n">Nome in gioco</label><input id="n" autocomplete="username" value="'+esc(localStorage.getItem("estji_id_nick")||"")+'"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"><button id="go" style="width:100%">Accedi</button>';
+    if(tab==="in")h+=qrBlocco()+'<label for="n">Nome in gioco</label><input id="n" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" value="'+esc(localStorage.getItem("estji_id_nick")||"")+'"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="go" style="width:100%">Accedi</button>';
     else h+='<label for="n">Nome in gioco</label><input id="n" maxlength="16" autocomplete="off" value="'+esc(REGF.n||"")+'"><label for="d">Account Discord</label>'+discordCampo()+'<label for="s">Residenza</label>'+(LUOGHI&&LUOGHI.length?'<select id="s">'+optLuoghi()+'</select>':'<div class="m '+(LERR?"bad":"")+'">'+(LERR?"Impossibile caricare i luoghi: "+esc(LERR):LUOGHI?"Nessun luogo disponibile.":"Caricamento dei luoghi…")+'</div>')+'<label for="ind">Indirizzo di residenza</label><input id="ind" maxlength="80" autocomplete="off" value="'+esc(REGF.ind||"")+'"><label for="dg">Delegazione</label><select id="dg">'+optUE()+'</select><label for="pw">Password</label><input id="pw" type="password" autocomplete="new-password"><label for="pw2">Ripeti la password</label><input id="pw2" type="password" autocomplete="new-password"><button id="reg" style="width:100%"'+(LUOGHI&&LUOGHI.length?"":" disabled")+'>Crea identità</button>';
     $("#app").innerHTML=h+msg()+"</div>";bind();return;
   }
