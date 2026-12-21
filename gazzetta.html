@@ -14,7 +14,7 @@
       --blu-900:#081c36;--blu-800:#0b3d6e;--blu-700:#12508c;--blu-600:#1b5fa8;
       --carta:#f4f8fc;--carta-2:#e7f0f9;--bordo:#d4e0ec;
       --ink:#1a2530;--mute:#516070;--oro:#c9a227;
-      --na:#12508c;--cc:#8e1a27;--ct:#0d6b3e;--ce:#9a6b00;
+      --na:#12508c;--cc:#8e1a27;--ct:#0d6b3e;--zp:#15803d;--ce:#9a6b00;
       --ok:#166534;--ok-bg:#dcfce7;--warn:#854d0e;--warn-bg:#fef9c3;--bad:#991b1b;--bad-bg:#fee2e2;
       --new-bg:#0b3d6e;--new-ink:#ffe066;
       --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -102,6 +102,7 @@
     .item.f-na{border-left-color:var(--na)}
     .item.f-cc{border-left-color:var(--cc)}
     .item.f-ct{border-left-color:var(--ct)}
+    .item.f-zp{border-left-color:var(--zp)}
     .item.f-ce{border-left-color:var(--ce)}
 
     .it-top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin-bottom:5px;font-size:.74rem}
@@ -110,6 +111,7 @@
     .src-tag.na{background:var(--na)}
     .src-tag.cc{background:var(--cc)}
     .src-tag.ct{background:var(--ct)}
+    .src-tag.zp{background:var(--zp)}
     .src-tag.ce{background:var(--ce)}
     .st-badge{font-weight:700;padding:2px 7px;border-radius:999px;font-size:.68rem}
     .st-badge.ok{background:var(--ok-bg);color:var(--ok)}
@@ -236,7 +238,7 @@
     .nw-s{font-size:.78rem;color:var(--mute)}
     .nw-l{font-family:var(--font-tx);font-style:italic;font-size:.8rem;color:var(--blu-700);display:block;text-align:right}
     .ntag{font-family:var(--font-ui);font-style:normal;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:999px;color:#fff;font-size:.62rem}
-    .ntag.na{background:var(--na)}.ntag.cc{background:var(--cc)}.ntag.ct{background:var(--ct)}.ntag.ce{background:var(--ce)}
+    .ntag.na{background:var(--na)}.ntag.cc{background:var(--cc)}.ntag.ct{background:var(--ct)}.ntag.ce{background:var(--ce)}.ntag.zp{background:var(--zp)}
     .nbadge{font-weight:800;text-transform:uppercase;letter-spacing:.05em;padding:1px 7px;border-radius:999px;font-size:.62rem;background:var(--new-bg);color:var(--new-ink);font-style:normal;font-family:var(--font-ui)}
     .news-ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.82rem;font-weight:800}
 
@@ -348,6 +350,7 @@
             <li><a href="?fonte=CC">1ª Serie Speciale · Corte Costituzionale</a></li>
             <li><a href="?fonte=NA">2ª Serie Speciale · NormAktiv</a></li>
             <li><a href="?fonte=CT">3ª Serie Speciale · CTSU</a></li>
+            <li><a href="?fonte=ZP">5ª Serie Speciale · ZPS</a></li>
             <li><a href="?fonte=CE">4ª Serie Speciale · CEPU</a></li>
           </ul>
         </div>
@@ -425,6 +428,7 @@
         <button type="button" class="chip" data-src="NA"><span class="dot" style="background:var(--na)"></span>NormAktiv <span class="cnt" id="cNA">0</span></button>
         <button type="button" class="chip" data-src="CC"><span class="dot" style="background:var(--cc)"></span>Corte Cost. <span class="cnt" id="cCC">0</span></button>
         <button type="button" class="chip" data-src="CT"><span class="dot" style="background:var(--ct)"></span>CTSU <span class="cnt" id="cCT">0</span></button>
+        <button type="button" class="chip" data-src="ZP"><span class="dot" style="background:var(--zp)"></span>ZPS <span class="cnt" id="cZP">0</span></button>
         <button type="button" class="chip" data-src="CE"><span class="dot" style="background:var(--ce)"></span>CEPU <span class="cnt" id="cCE">0</span></button>
         <button type="button" class="chip-share" id="bShare">Copia link filtri</button>
       </div>
@@ -456,7 +460,7 @@
       set:8, settembre:8, ott:9, ottobre:9, nov:10, novembre:10, dic:11, dicembre:11
     };
     var PAGE_SIZE = 30;
-    var CACHE_KEY = 'gu_cache_v6';
+    var CACHE_KEY = 'gu_cache_v8';
     var CACHE_TTL = 120000;
     var SETTE_GG = 7 * 86400000;
 
@@ -686,7 +690,9 @@
         if (res[2].status === 'fulfilled') {
           var rawT = res[2].value;
           var arrT = Array.isArray(rawT) ? rawT : (rawT.progetti || rawT.piani || []);
-          pills.push('<span class="src-pill ok"><i></i>CTSU (' + arrT.length + ')</span>');
+          var nZps = arrT.filter(function (t) { return t.tipo_documento === 'piano_economico'; }).length;
+          pills.push('<span class="src-pill ok"><i></i>CTSU (' + (arrT.length - nZps) + ')</span>');
+          pills.push('<span class="src-pill ok"><i></i>ZPS (' + nZps + ')</span>');
           arrT.forEach(function (t, i) {
             var dPub = parsaData(t.data_inizio);
             var dVig = dPub;
@@ -694,18 +700,18 @@
             var tsVig = tsPub;
             var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
             var isPE = t.tipo_documento === 'piano_economico';
-            var stLab = isPE ? 'ZPS' : (t.stato || 'Pubblicato');
+            var stLab = t.stato || 'Pubblicato';
             var stCls = /sosp|annull|blocc/i.test(stLab) ? 'bad' : (/corso|avvio|bozza/i.test(stLab) ? 'warn' : 'ok');
-            var proto = 'GU-' + (anno || '0000') + '-CT-' + slugProto(t.codice || t.id, i);
+            var proto = 'GU-' + (anno || '0000') + (isPE ? '-ZP-' : '-CT-') + slugProto(t.codice || t.id, i);
             var titolo = t.titolo || t.nome || ('Progetto CTSU #' + (i + 1));
             var desc = t.sommario || t.descrizione || t.settore || '';
-            var ente = risolviEnte(t.luogo || t.ente || t.stato_territoriale || 'CTSU');
+            var ente = risolviEnte(t.luogo || t.ente || t.stato_territoriale || (isPE ? 'ZPS' : 'CTSU'));
             var ym = dPub ? (dPub.getFullYear() + '-' + ('0' + (dPub.getMonth() + 1)).slice(-2)) : '0000-00';
             items.push({
-              src: 'CT', srcNome: 'CTSU', proto: proto, titolo: titolo, desc: desc, ente: ente,
+              src: isPE ? 'ZP' : 'CT', srcNome: isPE ? 'ZPS' : 'CTSU', proto: proto, titolo: titolo, desc: desc, ente: ente,
               tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: stCls, stLab: stLab,
-              hay: (proto + ' ' + titolo + ' ' + desc + ' ' + ente + ' ctsu').toLowerCase(),
+              hay: (proto + ' ' + titolo + ' ' + desc + ' ' + ente + (isPE ? ' zps' : ' ctsu')).toLowerCase(),
               url: t.id ? (isPE ? 'https://ews-rose.vercel.app/lex/CP.html?id=' : '/lex/progetto.html?id=') + encodeURIComponent(t.id) : '/lex/ctsu.html'
             });
           });
@@ -756,7 +762,7 @@
 
     function popolaSelect() {
       var anni = {}, enti = {};
-      var cnt = { NA: 0, CC: 0, CT: 0, CE: 0 };
+      var cnt = { NA: 0, CC: 0, CT: 0, CE: 0, ZP: 0 };
       var vig = 0, annoCur = String(new Date().getFullYear()), inAnno = 0;
 
       for (var i = 0; i < ALL.length; i++) {
@@ -786,6 +792,7 @@
       document.getElementById('cNA').textContent = cnt.NA;
       document.getElementById('cCC').textContent = cnt.CC;
       document.getElementById('cCT').textContent = cnt.CT;
+      document.getElementById('cZP').textContent = cnt.ZP;
       document.getElementById('cCE').textContent = cnt.CE;
 
       document.getElementById('sTot').textContent = ALL.length;
@@ -922,7 +929,8 @@
       { k:'CC',  nome:'Corte Costituzionale', col:'var(--cc)',      q:'fonte=CC' },
       { k:'NA',  nome:'NormAktiv',            col:'var(--na)',      q:'fonte=NA' },
       { k:'CT',  nome:'CTSU',                 col:'var(--ct)',      q:'fonte=CT' },
-      { k:'CE',  nome:'CEPU',                 col:'var(--ce)',      q:'fonte=CE' }
+      { k:'CE',  nome:'CEPU',                 col:'var(--ce)',      q:'fonte=CE' },
+      { k:'ZP',  nome:'ZPS',                  col:'var(--zp)',      q:'fonte=ZP' }
     ];
     function p2(n) { return ('0' + n).slice(-2); }
     function linkFasc(ym, serie) {
