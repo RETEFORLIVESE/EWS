@@ -452,7 +452,7 @@
       set:8, settembre:8, ott:9, ottobre:9, nov:10, novembre:10, dic:11, dicembre:11
     };
     var PAGE_SIZE = 30;
-    var CACHE_KEY = 'gu_cache_v2';
+    var CACHE_KEY = 'gu_cache_v4';
     var CACHE_TTL = 120000;
     var SETTE_GG = 7 * 86400000;
 
@@ -681,10 +681,10 @@
           var arrT = Array.isArray(rawT) ? rawT : (rawT.progetti || rawT.piani || []);
           pills.push('<span class="src-pill ok"><i></i>CTSU (' + arrT.length + ')</span>');
           arrT.forEach(function (t, i) {
-            var dPub = parsaData(t.data || t.dataEmanazione || t.data_approvazione || t.aggiornato || t.anno);
-            var dVig = parsaData(t.entrata_in_vigore || t.data_vigore) || dPub;
+            var dPub = parsaData(t.data_inizio);
+            var dVig = parsaData(t.data_completamento);
             var tsPub = dPub ? dPub.getTime() : 0;
-            var tsVig = dVig ? dVig.getTime() : tsPub;
+            var tsVig = dVig ? dVig.getTime() : 0;
             var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
             var stLab = t.stato || 'Pubblicato';
             var stCls = /sosp|annull|blocc/i.test(stLab) ? 'bad' : (/corso|avvio|bozza/i.test(stLab) ? 'warn' : 'ok');
