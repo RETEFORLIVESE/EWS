@@ -456,7 +456,7 @@
       set:8, settembre:8, ott:9, ottobre:9, nov:10, novembre:10, dic:11, dicembre:11
     };
     var PAGE_SIZE = 30;
-    var CACHE_KEY = 'gu_cache_v5';
+    var CACHE_KEY = 'gu_cache_v6';
     var CACHE_TTL = 120000;
     var SETTE_GG = 7 * 86400000;
 
@@ -693,7 +693,8 @@
             var tsPub = dPub ? dPub.getTime() : 0;
             var tsVig = tsPub;
             var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
-            var stLab = t.stato || 'Pubblicato';
+            var isPE = t.tipo_documento === 'piano_economico';
+            var stLab = isPE ? 'ZPS' : (t.stato || 'Pubblicato');
             var stCls = /sosp|annull|blocc/i.test(stLab) ? 'bad' : (/corso|avvio|bozza/i.test(stLab) ? 'warn' : 'ok');
             var proto = 'GU-' + (anno || '0000') + '-CT-' + slugProto(t.codice || t.id, i);
             var titolo = t.titolo || t.nome || ('Progetto CTSU #' + (i + 1));
@@ -705,7 +706,7 @@
               tsPub: tsPub, tsVig: tsVig, anno: anno, ym: ym,
               stCls: stCls, stLab: stLab,
               hay: (proto + ' ' + titolo + ' ' + desc + ' ' + ente + ' ctsu').toLowerCase(),
-              url: t.id ? '/lex/progetto.html?id=' + encodeURIComponent(t.id) : '/lex/ctsu.html'
+              url: t.id ? (isPE ? 'https://ews-rose.vercel.app/lex/CP.html?id=' : '/lex/progetto.html?id=') + encodeURIComponent(t.id) : '/lex/ctsu.html'
             });
           });
         } else {
