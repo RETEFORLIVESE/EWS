@@ -262,7 +262,7 @@
 </head>
 <body>
   <script>
-    (function(){var p=new URLSearchParams(location.search),f=['fonte','anno','ente','stato','q','fascicolo','vista'].some(function(k){return p.has(k);});document.body.className=f?'v-feed':'v-home';})();
+    (function(){var p=new URLSearchParams(location.search),f=['fonte','anno','ente','stato','q','fascicolo','vista','gruppo'].some(function(k){return p.has(k);});document.body.className=f?'v-feed':'v-home';})();
   </script>
   <div class="top-strip">
     <div class="in">
@@ -415,6 +415,10 @@
           <option value="warn">In vacatio / in corso</option>
           <option value="bad">Abrogati / annullati</option>
         </select>
+        <select id="fGruppo" aria-label="Tipo di fascicoli">
+          <option value="">Fascicoli per mese</option>
+          <option value="stato">Fascicoli per stato</option>
+        </select>
       </div>
       <div class="chips" id="fChips">
         <button type="button" class="chip on" data-src="">Tutte <span class="cnt" id="cAll">0</span></button>
@@ -452,7 +456,7 @@
       set:8, settembre:8, ott:9, ottobre:9, nov:10, novembre:10, dic:11, dicembre:11
     };
     var PAGE_SIZE = 30;
-    var CACHE_KEY = 'gu_cache_v4';
+    var CACHE_KEY = 'gu_cache_v5';
     var CACHE_TTL = 120000;
     var SETTE_GG = 7 * 86400000;
 
@@ -512,6 +516,7 @@
       return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
     }
     function labelFascicolo(ym) {
+      if (ym && ym.indexOf('stato:') === 0) return 'Stato · ' + ym.slice(6);
       if (!ym || ym === '0000-00') return 'Senza data';
       var p = ym.split('-');
       var anno = p[0], meseNum = parseInt(p[1], 10);
@@ -541,6 +546,7 @@
     var initEnte = initParams.get('ente') || '';
     var initStato = initParams.get('stato') || '';
     var initQ = initParams.get('q') || '';
+    if (initParams.get('gruppo') === 'stato' || curFasc.indexOf('stato:') === 0) document.getElementById('fGruppo').value = 'stato';
     if (initQ) document.getElementById('fQ').value = initQ;
     if (initStato) document.getElementById('fStato').value = initStato;
     if (curSrc) {
@@ -563,6 +569,7 @@
         if (ente) p.set('ente', ente);
         if (stato) p.set('stato', stato);
         if (q) p.set('q', q);
+        if (document.getElementById('fGruppo').value) p.set('gruppo', 'stato');
         if (curFasc) p.set('fascicolo', curFasc);
         var qs = p.toString();
         history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
@@ -682,9 +689,9 @@
           pills.push('<span class="src-pill ok"><i></i>CTSU (' + arrT.length + ')</span>');
           arrT.forEach(function (t, i) {
             var dPub = parsaData(t.data_inizio);
-            var dVig = parsaData(t.data_completamento);
+            var dVig = dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
-            var tsVig = dVig ? dVig.getTime() : 0;
+            var tsVig = tsPub;
             var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
             var stLab = t.stato || 'Pubblicato';
             var stCls = /sosp|annull|blocc/i.test(stLab) ? 'bad' : (/corso|avvio|bozza/i.test(stLab) ? 'warn' : 'ok');
@@ -809,7 +816,7 @@
       for (var i = 0; i < ALL.length; i++) {
         var x = ALL[i];
         if (curSrc && x.src !== curSrc) continue;
-        if (curFasc && x.ym !== curFasc) continue;
+        if (curFasc && (curFasc.indexOf('stato:') === 0 ? 'stato:' + x.stLab : x.ym) !== curFasc) continue;
         if (anno && x.anno !== anno) continue;
         if (ente && x.ente !== ente) continue;
         if (stato && x.stCls !== stato) continue;
@@ -823,12 +830,16 @@
         return;
       }
 
+      var perStato = document.getElementById('fGruppo').value === 'stato';
+      // ordinamento stabile: dentro ogni stato resta l'ordine per data
+      if (perStato) lastList.sort(function (a, b) { return a.stLab.localeCompare(b.stLab); });
       var slice = lastList.slice(0, shown);
       var gruppi = [], map = {};
       for (var j = 0; j < slice.length; j++) {
         var it = slice[j];
-        if (!map[it.ym]) { map[it.ym] = { ym: it.ym, lab: labelFascicolo(it.ym), items: [] }; gruppi.push(map[it.ym]); }
-        map[it.ym].items.push(it);
+        var key = perStato ? 'stato:' + it.stLab : it.ym;
+        if (!map[key]) { map[key] = { ym: key, lab: labelFascicolo(key), items: [] }; gruppi.push(map[key]); }
+        map[key].items.push(it);
       }
 
       var html = gruppi.map(function (g) {
@@ -875,6 +886,7 @@
     document.getElementById('fAnno').addEventListener('change', function () { curFasc = ''; shown = PAGE_SIZE; render(); });
     document.getElementById('fEnte').addEventListener('change', function () { shown = PAGE_SIZE; render(); });
     document.getElementById('fStato').addEventListener('change', function () { shown = PAGE_SIZE; render(); });
+    document.getElementById('fGruppo').addEventListener('change', function () { curFasc = ''; shown = PAGE_SIZE; render(); });
     document.getElementById('fChips').addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.chip');
       if (!b) return;
