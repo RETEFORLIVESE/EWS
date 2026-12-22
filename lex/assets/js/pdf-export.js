@@ -54,6 +54,121 @@
     });
   }
 
+  /* ---------- CARATTERI NON LATINI (arabo, cinese, greco, cirillico, …) ---------- */
+  // I font standard del PDF coprono solo Latin-1 e poco altro. Le righe che contengono altri caratteri
+  // vengono disegnate dal browser su un canvas (con i font del dispositivo, che gestisce anche le
+  // legature arabe e la scrittura da destra a sinistra) e inserite nel PDF come immagini.
+  const FUORI_FONT = /[^\x09\x0A\x0D\x20-\x7E\u00A0-\u00FF\u2018-\u201F\u2013\u2014\u2026\u2022\u20AC]/;
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+  const FAMIGLIE = {
+    helvetica: "Helvetica, Arial, sans-serif",
+    times: "'Times New Roman', Times, serif",
+    courier: "'Courier New', Courier, monospace"
+  };
+
+  function normalizzaSpazi(t) {
+    return t.replace(/\r\n?/g, "\n")
+      .replace(/[\u00a0\u2000-\u200A\u202F]/g, " ")
+      .replace(/[\u00AD\u200B\uFEFF]/g, "");
+  }
+
+  function abilitaUnicode(doc) {
+    const testoOrig = doc.text.bind(doc);
+    const larghezzaOrig = doc.getTextWidth.bind(doc);
+    const spezzaOrig = doc.splitTextToSize.bind(doc);
+    const linkOrig = doc.textWithLink.bind(doc);
+    const ctx = document.createElement("canvas").getContext("2d");
+    const cache = new Map();
+    const speciale = t => typeof t === "string" && FUORI_FONT.test(t);
+
+    const fontCss = px => {
+      const f = doc.getFont();
+      const st = f.fontStyle || "";
+      return (/italic/.test(st) ? "italic " : "") + (/bold/.test(st) ? "bold " : "") +
+        px + "px " + (FAMIGLIE[f.fontName] || FAMIGLIE.helvetica);
+    };
+    const larghezza = t => {
+      if (!speciale(t)) return larghezzaOrig(t);
+      ctx.font = fontCss(100);
+      return ctx.measureText(t).width / 100 * doc.getFontSize() * MM;
+    };
+
+    // Punti in cui si può andare a capo (il cinese e il giapponese non usano spazi).
+    const pezzi = t => {
+      if (!window.Intl || !Intl.Segmenter) return Array.from(t);
+      const out = [];
+      for (const s of new Intl.Segmenter(undefined, { granularity: "word" }).segment(t)) {
+        // la punteggiatura resta attaccata a ciò che la precede
+        if (out.length && /^[\p{P}]+$/u.test(s.segment) && !/^[\p{Ps}\p{Pi}]/u.test(s.segment)) out[out.length - 1] += s.segment;
+        else out.push(s.segment);
+      }
+      return out;
+    };
+    const caratteri = t => t.match(/\P{M}\p{M}*|\p{M}+/gu) || [];
+
+    function spezza(testo, max) {
+      const righe = [];
+      testo.split("\n").forEach(par => {
+        let riga = "";
+        const aggiungi = p => {
+          if (larghezza((riga + p).trimEnd()) <= max) { riga += p; return; }
+          if (riga.trim()) righe.push(riga.trimEnd());
+          riga = "";
+          p = p.trimStart();
+          if (larghezza(p) <= max) { riga = p; return; }
+          caratteri(p).forEach(c => {
+            if (riga && larghezza(riga + c) > max) { righe.push(riga); riga = ""; }
+            riga += c;
+          });
+        };
+        pezzi(par).forEach(aggiungi);
+        righe.push(riga.trimEnd());
+      });
+      return righe;
+    }
+
+    function disegna(t, x, y, o) {
+      const size = doc.getFontSize(), colore = doc.getTextColor();
+      const PXMM = 12;                        // circa 300 dpi
+      const px = size * MM * PXMM;
+      const margine = px * 0.3, sopra = px * 1.3, sotto = px * 0.6;
+      const chiave = [t, fontCss(px), colore].join("|");
+      let img = cache.get(chiave);
+      if (!img) {
+        ctx.font = fontCss(px);
+        const c = document.createElement("canvas");
+        c.width = Math.ceil(ctx.measureText(t).width + margine * 2);
+        c.height = Math.ceil(sopra + sotto);
+        const g = c.getContext("2d");
+        g.font = fontCss(px);
+        g.fillStyle = colore;
+        const primaLettera = (t.match(/\p{L}/u) || [""])[0];
+        g.direction = RTL.test(primaLettera) ? "rtl" : "ltr";
+        g.textAlign = "left";
+        g.fillText(t, margine, sopra);
+        img = { data: c.toDataURL("image/png"), w: c.width / PXMM, h: c.height / PXMM, nome: "u" + cache.size };
+        cache.set(chiave, img);
+      }
+      const w = img.w - 2 * margine / PXMM;
+      const x0 = o.align === "center" ? x - w / 2 : o.align === "right" ? x - w : x;
+      doc.addImage(img.data, "PNG", x0 - margine / PXMM, y - sopra / PXMM, img.w, img.h, img.nome, "FAST");
+    }
+
+    doc.getTextWidth = larghezza;
+    doc.splitTextToSize = (t, max, o) => speciale(t) ? spezza(t, max) : spezzaOrig(t, max, o);
+    doc.text = (t, x, y, o) => {
+      if (!speciale(t)) return testoOrig(t, x, y, o);
+      disegna(t, x, y, o || {});
+      return doc;
+    };
+    doc.textWithLink = (t, x, y, o) => {
+      if (!speciale(t)) return linkOrig(t, x, y, o);
+      disegna(t, x, y, o || {});
+      const h = doc.getFontSize() * MM;
+      doc.link(x, y - h, larghezza(t), h * 1.25, o);
+    };
+  }
+
   // Da HTML (i testi possono contenere formattazione o tabelle) a testo semplice.
   // DOMParser non esegue script né gestori di eventi.
   function htmlInTesto(html) {
@@ -64,10 +179,7 @@
     if (haTabella) src = src.replace(/<\/(td|th)>/gi, " | ");
     let t = new DOMParser().parseFromString(src, "text/html").body.textContent || "";
     if (haTabella) t = t.replace(/[ \t]*\|[ \t]*(\n|$)/g, "\n");
-    return t
-      .replace(/\u00a0/g, " ")
-      // i font standard del PDF coprono il set Latin-1 e la punteggiatura tipografica comune
-      .replace(/[^\x09\x0A\x20-\x7E\u00A1-\u00FF\u2018-\u201F\u2013\u2014\u2026\u2022\u20AC]/g, "?")
+    return normalizzaSpazi(t)
       .replace(/[ \t]+\n/g, "\n")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
@@ -208,6 +320,7 @@
     const LN = compatto ? { col: [205, 217, 230], w: 0.12 } : { col: [160, 182, 204], w: 0.25 };   // linee di tabelle e riquadri
     const jsPDF = await caricaJsPdf();
     const doc = new jsPDF({ unit: "mm", format: "a4" });
+    abilitaUnicode(doc);
     const logo = marca.logo ? await caricaImmagine(marca.logo, "png") : null;
     let y = MT;
 
@@ -751,8 +864,7 @@
     function confronto(righe, o = {}) {
       const size = compatto ? 8.2 : 8.5, lh = size * MM * (compatto ? 1.2 : 1.32), pad = compatto ? 1 : 1.8, cw = W / 2;
       const etich = o.etichette || null;
-      const puro = s => (s == null ? "" : s).toString().replace(/\u00a0/g, " ")
-        .replace(/[^\x09\x0A\x20-\x7E\u00A1-\u00FF\u2018-\u201F\u2013\u2014\u2026\u2022\u20AC]/g, "?");
+      const puro = s => normalizzaSpazi((s == null ? "" : s).toString());
       const stileDi = (s, base) => {
         const b = s.b || base.b, c = s.c || base.c;
         return b && c ? "bolditalic" : b ? "bold" : c ? "italic" : "normal";
@@ -1050,7 +1162,7 @@
         disegnaBarra();
         doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
         doc.setTextColor(120, 130, 140);
-        doc.text(htmlInTesto(piede || "").slice(0, 80), MX, PH - 10);
+        doc.text(Array.from(htmlInTesto(piede || "")).slice(0, 80).join(""), MX, PH - 10);
         doc.text(`Pagina ${i} di ${n}`, PW - MX, PH - 10, { align: "right" });
       }
       doc.save(nomeFile);
@@ -1062,7 +1174,7 @@
   function nomeFile(titolo, predefinito) {
     const base = (titolo || predefinito || "documento").toString()
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      .toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
     return (base || predefinito || "documento") + ".pdf";
   }
 
