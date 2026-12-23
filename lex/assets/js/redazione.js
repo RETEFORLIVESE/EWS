@@ -574,6 +574,7 @@
         </div>
         <div class="redazione-riga-campi">
           <div class="redazione-campo"><label for="f-data">Data di emanazione</label><input type="text" id="f-data" placeholder="es. 12 agosto 2024" value="${atto ? escapeHtml(atto.dataEmanazione) : ""}" /></div>
+          <div class="redazione-campo"><label for="f-vigore">Entrata in vigore</label><input type="text" id="f-vigore" placeholder="es. 1 gennaio 2027" value="${atto ? escapeHtml(atto.entrataInVigore || "") : ""}" /></div>
           <div class="redazione-campo"><label for="f-promulgato">Promulgato da</label><input type="text" id="f-promulgato" value="${atto ? escapeHtml(atto.promulgatoDa) : ""}" /></div>
         </div>
         <div class="redazione-campo">
@@ -664,6 +665,7 @@
       anno: document.getElementById("f-anno").value.trim(),
       titolo,
       dataEmanazione: document.getElementById("f-data").value.trim(),
+      entrataInVigore: document.getElementById("f-vigore").value.trim(),
       promulgatoDa: document.getElementById("f-promulgato").value.trim(),
       stato: document.getElementById("f-stato").value,
       sommario: document.getElementById("f-sommario").value.trim(),
