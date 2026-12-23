@@ -387,6 +387,7 @@ function renderTestataCtsu(paginaAttiva) {
           <li><a href="ctsu.html?stato=In+corso" class="${paginaAttiva === "in-corso" ? "attiva" : ""}">Progetti in corso</a></li>
           <li><a href="ctsu.html?stato=Completato" class="${paginaAttiva === "completati" ? "attiva" : ""}">Progetti completati</a></li>
           <li><a href="CP.html" class="${paginaAttiva === "cp" ? "attiva" : ""}">${SITE_CONFIG_CTSU.nomeConsiglioPianificazione}</a></li>
+          <li><a href="redazione-ctsu.html">Redazione</a></li>
         </ul>
       </div>
     </nav>`;
