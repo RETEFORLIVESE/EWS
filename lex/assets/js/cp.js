@@ -60,6 +60,7 @@
             <li><a href="CP.html" class="attiva">Piani economici</a></li>
             <li><a href="CP.html?ambito=statale">Piani statali</a></li>
             <li><a href="CP.html?ambito=unitario">Piani unitari</a></li>
+            <li><a href="redazione-ctsu.html">Redazione</a></li>
           </ul>
         </div>
       </nav>`;
