@@ -714,6 +714,7 @@
         <div class="redazione-riga-campi">
           <div class="redazione-campo"><label for="f-periodo">Periodo di validità</label><input type="text" id="f-periodo" placeholder="es. 2026-2030" value="${v("periodo_validita")}" /></div>
           <div class="redazione-campo"><label for="f-data-approvazione">Data di approvazione</label><input type="text" id="f-data-approvazione" placeholder="es. 12 agosto 2026" value="${v("data_approvazione")}" /></div>
+          <div class="redazione-campo"><label for="f-vigore">Entrata in vigore</label><input type="text" id="f-vigore" placeholder="es. 1 gennaio 2027" value="${p ? escapeHtml(p.entrataInVigore) : ""}" /></div>
           <div class="redazione-campo"><label for="f-risorse">Risorse totali</label><input type="text" id="f-risorse" placeholder='es. "€ 2.400.000"' value="${v("risorse_totali")}" /></div>
         </div>
 
@@ -773,6 +774,7 @@ ${modo === "piano" ? campiPiano(progetto) : `        <div class="redazione-campo
           <div class="redazione-campo"><label for="f-data-inizio">Data di inizio</label><input type="text" id="f-data-inizio" placeholder="es. 12 agosto 2026" value="${progetto ? escapeHtml(progetto.data_inizio) : ""}" /></div>
           <div class="redazione-campo"><label for="f-data-fine">Fine prevista</label><input type="text" id="f-data-fine" value="${progetto ? escapeHtml(progetto.data_fine_prevista) : ""}" /></div>
           <div class="redazione-campo"><label for="f-data-completamento">Completamento</label><input type="text" id="f-data-completamento" value="${progetto ? escapeHtml(progetto.data_completamento) : ""}" /></div>
+          <div class="redazione-campo"><label for="f-vigore">Entrata in vigore</label><input type="text" id="f-vigore" placeholder="es. 1 gennaio 2027" value="${progetto ? escapeHtml(progetto.entrataInVigore) : ""}" /></div>
         </div>
 
         <div class="redazione-riga-campi">
@@ -954,6 +956,7 @@ ${modo === "piano" ? campiPiano(progetto) : `        <div class="redazione-campo
         responsabile: val("f-responsabile"),
         periodo_validita: val("f-periodo"),
         data_approvazione: val("f-data-approvazione"),
+        entrataInVigore: val("f-vigore"),
         risorse_totali: val("f-risorse"),
         sommario: val("f-sommario"),
         copertina: val("f-copertina"),
@@ -973,6 +976,7 @@ ${modo === "piano" ? campiPiano(progetto) : `        <div class="redazione-campo
       data_inizio: document.getElementById("f-data-inizio").value.trim(),
       data_fine_prevista: document.getElementById("f-data-fine").value.trim(),
       data_completamento: document.getElementById("f-data-completamento").value.trim(),
+      entrataInVigore: document.getElementById("f-vigore").value.trim(),
       budget_previsto: document.getElementById("f-budget").value.trim(),
       costo_effettivo: document.getElementById("f-costo").value.trim(),
       sommario: document.getElementById("f-sommario").value.trim(),
