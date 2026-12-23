@@ -10,10 +10,7 @@ import { leggiFileJson, scriviFileJson } from './_github.js';
 import { creaToken, sessioneDaRichiesta } from './_sessione.js';
 
 const VALID_USERS = [
-    {
-        username: process.env.REDAZIONE_USER || 'TandeePetrenka',
-        password: process.env.REDAZIONE_PASSWORD || 'TandeePetrenka'
-    }
+    {}
 ];
 
 async function gestisciGet(req, res) {

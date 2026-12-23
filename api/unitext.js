@@ -28,9 +28,7 @@ const STATI = ['Bozza', 'Pubblicato'];
 const TIPI_BLOCCO = ['capitolo', 'sottocapitolo', 'paragrafo', 'citazione', 'immagine'];
 
 // ⚠️ Cambia queste credenziali (o usa UNITEXT_USERS): "nome utente": "password".
-const VALID_USERS_DEFAULT = {
-  "TandeePetrenka": "TandeePetrenka"
-};
+const VALID_USERS_DEFAULT = {};
 
 function utenti() {
   if (process.env.UNITEXT_USERS) {

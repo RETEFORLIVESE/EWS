@@ -12,10 +12,7 @@ import { creaToken, sessioneDaRichiesta } from './_sessione.js';
 import { verificaIdToken, haScope } from './_estji-verifica.js';
 
 const VALID_USERS = [
-    {
-        username: process.env.REDAZIONE_USER || 'TandeePetrenka',
-        password: process.env.REDAZIONE_PASSWORD || 'TandeePetrenka'
-    }
+    {}
 ];
 
 // Coalizioni: ogni lista può avere "coalizione" (nome); il record può avere "coalizioni": [{ nome, colore? }].

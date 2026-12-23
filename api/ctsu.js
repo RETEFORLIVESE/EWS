@@ -23,10 +23,7 @@ const MAX_PROGETTI = 500;
 // ⚠️ Utenti della redazione CTSU: "nome utente": "password".
 // Modifica qui per aggiungere, togliere o cambiare le credenziali (poi ricarica il file su GitHub).
 // Attenzione: se il repository è pubblico, queste password sono leggibili da chiunque.
-const VALID_USERS = {
-  "TandeePetrenka": "TandeePetrenka",
-  "admin": "admin"
-};
+const VALID_USERS = {};
 
 const hash = s => crypto.createHash('sha256').update(String(s == null ? '' : s)).digest();
 const uguali = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
