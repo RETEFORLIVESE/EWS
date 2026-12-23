@@ -694,10 +694,12 @@
           pills.push('<span class="src-pill ok"><i></i>CTSU (' + (arrT.length - nZps) + ')</span>');
           pills.push('<span class="src-pill ok"><i></i>ZPS (' + nZps + ')</span>');
           arrT.forEach(function (t, i) {
-            var dPub = parsaData(t.data_inizio);
-            var dVig = dPub;
+            // Piani economici: pubblicati alla data di approvazione; progetti: alla data di inizio.
+            // Per entrambi "In vigore dal" usa entrataInVigore, se compilata.
+            var dPub = parsaData(t.tipo_documento === 'piano_economico' ? t.data_approvazione : t.data_inizio);
+            var dVig = parsaData(t.entrataInVigore) || dPub;
             var tsPub = dPub ? dPub.getTime() : 0;
-            var tsVig = tsPub;
+            var tsVig = dVig ? dVig.getTime() : 0;
             var anno = dPub ? String(dPub.getFullYear()) : (t.anno ? String(t.anno) : '');
             var isPE = t.tipo_documento === 'piano_economico';
             var stLab = t.stato || 'Pubblicato';
