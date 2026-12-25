@@ -10,7 +10,7 @@ import { leggiFileJson, scriviFileJson } from './_github.js';
 import { creaToken, sessioneDaRichiesta } from './_sessione.js';
 
 const VALID_USERS = [
-    {}
+    {username: 'TandeePetrenka', password: 'TandeePetrenka'}
 ];
 
 async function gestisciGet(req, res) {
