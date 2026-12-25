@@ -971,6 +971,35 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     } catch (e) {}
   }
 
+  /* ---- Immagini GitHub fallite nelle pagine: riprova da jsDelivr, poi di nuovo da GitHub ---- */
+  function riprovaImg(img, ev) {
+    if (!img || img.tagName !== 'IMG') return;
+    var orig = img.__ewsOrig || img.getAttribute('src') || '';
+    var m = orig.match(/^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/);
+    if (!m) return;
+    var n = img.__ewsTry || 0;
+    if (n >= 2) return; /* tentativi finiti: la pagina gestisce l'errore come sempre */
+    img.__ewsOrig = orig;
+    img.__ewsTry = n + 1;
+    if (ev) ev.stopPropagation(); /* evita che la pagina nasconda o rimuova l'immagine */
+    img.style.display = img.style.display === 'none' ? '' : img.style.display;
+    if (n === 0) {
+      img.src = 'https://cdn.jsdelivr.net/gh/' + m[1] + '/' + m[2] + (m[3] === 'HEAD' ? '' : '@' + m[3]) + '/' + m[4];
+    } else {
+      setTimeout(function () { img.src = orig + (orig.indexOf('?') < 0 ? '?' : '&') + 'r=1'; }, 4000);
+    }
+  }
+
+  function agganciaImmagini(cd) {
+    if (cd.__ewsImg) return;
+    cd.__ewsImg = 1;
+    cd.addEventListener('error', function (e) { riprovaImg(e.target, e); }, true);
+    /* immagini già fallite prima dell'aggancio */
+    Array.prototype.forEach.call(cd.images, function (img) {
+      if (img.complete && !img.naturalWidth) riprovaImg(img);
+    });
+  }
+
   function agganciaIframe(tb) {
     tb.loading = false;
     tb.theme = leggiColoreIframe(tb);
@@ -978,6 +1007,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     try {
       var cw = tb.frame.contentWindow, cd = tb.frame.contentDocument;
       if (!cw || !cd || cw.location.origin !== location.origin) return;
+
+      agganciaImmagini(cd);
 
       if (!cd.__ewsHook) {
         cd.__ewsHook = 1;
