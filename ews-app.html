@@ -1044,6 +1044,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     } catch (e) {}
   }
 
+  /* ---- Stemma dello Stato: riconosciuto da pagina, nome o ID ---- */
+  var IMG_CDN = 'https://cdn.jsdelivr.net/gh/RETEFORLIVESE/IMG/';
+  function trovaStemma(id, url, nome) {
+    var testo = (String(url || '') + ' ' + String(nome || '')).toLowerCase();
+    if (testo.indexOf('estjilinn') >= 0) return COAT.ELIN;
+    if (testo.indexOf('estjifall') >= 0) return COAT.EFAL;
+    if (testo.indexOf('estjibhan') >= 0) return COAT.EBHN;
+    if (/lan-?mao-?guo/.test(testo)) return COAT.LMGU;
+    return COAT[id];
+  }
+
   /* ---- Carica SOLO gli Stati di primo livello da /api/organi ---- */
   function caricaStati() {
     fetch('/api/organi', { cache: 'no-store' }).then(function (r) {
@@ -1061,10 +1072,10 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
         if (!rel || rel === '/' || rel === '/index.html' || visti[rel]) return;
         visti[rel] = 1;
         var icos = [];
-        if (COAT[id]) icos.push(COAT[id]);
-        if (n.icona) {
-          var rawIco = /^https?:|^data:|^\/+/i.test(n.icona) ? n.icona : IMG_BASE + n.icona.split('/').map(encodeURIComponent).join('/');
-          if (icos.indexOf(rawIco) < 0) icos.push(rawIco);
+        var stemma = trovaStemma(id, rel, n.nome_display);
+        if (stemma) {
+          /* stemma da GitHub, con copia via jsDelivr se non risponde; l'icona di /api/organi non si usa */
+          icos.push(stemma, stemma.replace(IMG_BASE, IMG_CDN));
         }
         out.push({ id: id, nome: n.nome_display || id, desc: id, url: rel, icos: icos });
       });
