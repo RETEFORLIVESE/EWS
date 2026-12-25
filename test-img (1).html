@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test immagini EWS</title>
+<style>body{font:16px/1.5 -apple-system,Arial,sans-serif;padding:16px;overflow-wrap:anywhere}p{border-bottom:1px solid #ccc;padding-bottom:8px}</style>
+</head>
+<body>
+<h1>Test immagini</h1>
+<div id="out"></div>
+<script>
+(function () {
+  var SITO = 'https://img-one-mauve.vercel.app';
+  var FILE = '/COAT/EstjiBhan.png';
+  function scrivi(t) {
+    var p = document.createElement('p');
+    p.textContent = t;
+    document.getElementById('out').appendChild(p);
+  }
+  function prova(nome, url) {
+    return fetch(url, { cache: 'no-store' })
+      .then(function (r) { scrivi(nome + ': risposta ' + r.status + ', tipo ' + r.headers.get('content-type') + ', da ' + r.url); })
+      .catch(function (e) { scrivi(nome + ': FALLITO (' + e.message + ')'); });
+  }
+  var sw = navigator.serviceWorker;
+  scrivi('Service worker attivo su questa pagina: ' + (sw && sw.controller ? 'SÌ' : 'NO'));
+  prova('Sito Vercel', SITO + FILE)
+    .then(function () {
+      return fetch('/ews-sw.js', { cache: 'no-store' }).then(function (r) { scrivi('ews-sw.js: risposta ' + r.status); return r.text(); })
+        .then(function (t) { scrivi('ews-sw.js pubblicato con il convertitore: ' + (t.indexOf(SITO) >= 0 ? 'SÌ' : 'NO')); })
+        .catch(function () { scrivi('ews-sw.js: non leggibile'); });
+    })
+    .then(function () {
+      return prova('Link GitHub', 'https://raw.githubusercontent.com/RETEFORLIVESE/IMG/main' + FILE + '?t=' + Date.now());
+    });
+  if (sw) sw.register('/ews-sw.js').catch(function (e) { scrivi('Registrazione fallita: ' + e.message); });
+})();
+</script>
+</body>
+</html>
