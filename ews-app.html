@@ -464,6 +464,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     img.outerHTML = esc(img.getAttribute('data-tag') || '?');
   };
 
+  /* Precarica i loghi di portali e Stati, con gli stessi ripieghi del menu */
+  function precaricaIcone() {
+    PORTALI.concat(STATI).forEach(function (x) {
+      var list = Array.isArray(x.icos) ? x.icos.filter(Boolean) : [];
+      if (!list.length) return;
+      var img = new Image(), i = 0;
+      img.onerror = function () { if (++i < list.length) img.src = list[i]; };
+      img.src = list[0];
+    });
+  }
+
   /* ---- Normalizzazione URL interni ---- */
   function normUrl(raw) {
     try {
@@ -1059,6 +1070,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
       });
       if (out.length) {
         STATI = out;
+        precaricaIcone();
         if (sh.classList.contains('on') && sh.dataset.mode === 'menu') disegnaMenu();
       }
     }).catch(function () {});
@@ -1294,6 +1306,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
   /* ---- Avvio: ripristina le schede salvate (lazy in background) o apri ?p=... ---- */
   caricaStati();
   aggiornaStatoId();
+  setTimeout(precaricaIcone, 1500);
   var q = new URLSearchParams(location.search);
   var pParam = q.get('p');
   var restored = false;
