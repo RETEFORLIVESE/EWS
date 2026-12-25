@@ -13,7 +13,7 @@ self.addEventListener('activate', e => {
 // Immagini: i link a GitHub vengono serviti dal sito statico di IMG, senza modificare le pagine.
 // Indirizzo del progetto Vercel delle immagini (senza / finale). Vuoto = convertitore spento.
 const IMG_SITO = 'https://img-one-mauve.vercel.app';
-const IMG_GITHUB = /^\/RETEFORLIVESE\/IMG\/(?:main|HEAD)\//;
+const IMG_GITHUB = /^\/RETEFORLIVESE\/IMG\/(?:(?:refs\/heads\/)?main|HEAD)\//;
 
 self.addEventListener('fetch', e => {
   const g = new URL(e.request.url);
