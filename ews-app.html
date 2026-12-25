@@ -12,7 +12,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="EWS">
-<link rel="preconnect" href="https://raw.githubusercontent.com">
 <title>EWS · App USSE</title>
 <style>
 :root{
@@ -410,7 +409,7 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
   var KEY_REC = 'ews_app_recent';
   var IMG_BASE = 'https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/';
   var COAT = {"ELIN": "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiLinn.png", "EFAL": "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiFall.png", "EBHN": "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiBhan.png", "LMGU": "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/LanMaoGuo.png"};
-  var PORTALI = [{"nome": "EWS Search", "desc": "Motore di ricerca", "url": "/search.html", "tag": "E", "icos": ["/ews-icon-512.png", "/EstjiSearch.png", "/lex/EstjiSearch.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/EstjiSearch.png"]},{"nome": "Gazzetta Ufficiale", "desc": "Leggi e atti ufficiali", "url": "/gazzetta.html", "tag": "GU", "icos": ["/USSEcoat.png"]}, {"nome": "NormAktiv", "desc": "Leggi, atti e dossier", "url": "/lex/normaktiv.html", "tag": "§", "icos": ["/lex/NormAktiv.png", "/NormAktiv.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/NormAktiv.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/NormAktiv.png"]}, {"nome": "Corte Costituzionale", "desc": "Sentenze e pronunce", "url": "/lex/corte.html", "tag": "⚖", "icos": ["/lex/CorteCostituzionale.png", "/CorteCostituzionale.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/CorteCostituzionale.png"]}, {"nome": "CTSU", "desc": "Progetti e piani", "url": "/lex/ctsu.html", "tag": "CT", "icos": ["/lex/CTSU.png", "/CTSU.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/CTSU.png"]}, {"nome": "CEPU", "desc": "Elezioni e referendum", "url": "/CEPU.html", "tag": "CE", "icos": ["/CEPU1.png"]}, {"nome": "Estji Wiki", "desc": "Enciclopedia USSE", "url": "/lex/wiki.html", "tag": "W", "icos": ["/lex/Wiki.png", "/Wiki.png", "/lex/wiki.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/Wiki.png"]}, {"nome": "Organi e Assemblee", "desc": "Mappa istituzionale", "url": "/CA.html", "tag": "CA", "icos": ["/Stato.png"]}, {"nome": "IRE", "desc": "Registro imprese", "url": "/IRE.html", "tag": "IR", "icos": ["/IRE.png", "/lex/IRE.png", "/ire.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/IRE.png"]}, {"nome": "EstjiArchive", "desc": "Archivio storico USSE", "url": "/archive.html", "tag": "A", "icos": ["/Archive2.png", "/archive2.png", "/lex/Archive2.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/Archive2.png"]}, {"nome": "UniText", "desc": "Bozze e documenti", "url": "/lex/unitext.html", "tag": "UT", "icos": ["/lex/UniText.png", "/UniText.png", "/lex/unitext.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/UniText.png"]}, {"nome": "Home Unione", "desc": "Portale principale", "url": "/index.html", "tag": "EU", "icos": ["/USSEunion.png", "/lex/USSEunion.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/USSEunion.png"]}, {"nome": "SUPG.es", "desc": "Agenzia di stampa e comunicati", "url": "/SUPG.html", "tag": "SP", "icos": ["/SUPG.png"]}, {"nome": "Die Tages", "desc": "Giornale degli Estji", "url": "/DieTages.html", "tag": "DT", "icos": ["/DieTages.png"]}];
+  var PORTALI = [{"nome": "EWS Search", "desc": "Motore di ricerca", "url": "/search.html", "tag": "E", "icos": ["/ews-icon-512.png", "/EstjiSearch.png", "/lex/EstjiSearch.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/EstjiSearch.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/EstjiSearch.png"]},{"nome": "Gazzetta Ufficiale", "desc": "Leggi e atti ufficiali", "url": "/gazzetta.html", "tag": "GU", "icos": ["/USSEcoat.png"]}, {"nome": "NormAktiv", "desc": "Leggi, atti e dossier", "url": "/lex/normaktiv.html", "tag": "§", "icos": ["/lex/NormAktiv.png", "/NormAktiv.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/NormAktiv.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/NormAktiv.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/NormAktiv.png"]}, {"nome": "Corte Costituzionale", "desc": "Sentenze e pronunce", "url": "/lex/corte.html", "tag": "⚖", "icos": ["/lex/CorteCostituzionale.png", "/CorteCostituzionale.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/CorteCostituzionale.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/CorteCostituzionale.png"]}, {"nome": "CTSU", "desc": "Progetti e piani", "url": "/lex/ctsu.html", "tag": "CT", "icos": ["/lex/CTSU.png", "/CTSU.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/CTSU.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/CTSU.png"]}, {"nome": "CEPU", "desc": "Elezioni e referendum", "url": "/CEPU.html", "tag": "CE", "icos": ["/CEPU1.png"]}, {"nome": "Estji Wiki", "desc": "Enciclopedia USSE", "url": "/lex/wiki.html", "tag": "W", "icos": ["/lex/Wiki.png", "/Wiki.png", "/lex/wiki.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/Wiki.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/Wiki.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/Wiki.png"]}, {"nome": "Organi e Assemblee", "desc": "Mappa istituzionale", "url": "/CA.html", "tag": "CA", "icos": ["/Stato.png"]}, {"nome": "IRE", "desc": "Registro imprese", "url": "/IRE.html", "tag": "IR", "icos": ["/IRE.png", "/lex/IRE.png", "/ire.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/IRE.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/IRE.png"]}, {"nome": "EstjiArchive", "desc": "Archivio storico USSE", "url": "/archive.html", "tag": "A", "icos": ["/Archive2.png", "/archive2.png", "/lex/Archive2.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/Archive2.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/Archive2.png"]}, {"nome": "UniText", "desc": "Bozze e documenti", "url": "/lex/unitext.html", "tag": "UT", "icos": ["/lex/UniText.png", "/UniText.png", "/lex/unitext.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/lex/UniText.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/UniText.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/UniText.png"]}, {"nome": "Home Unione", "desc": "Portale principale", "url": "/index.html", "tag": "EU", "icos": ["/USSEunion.png", "/lex/USSEunion.png", "https://raw.githubusercontent.com/RETEFORLIVESE/EWS/main/USSEunion.png", "https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/USSEunion.png"]}, {"nome": "SUPG.es", "desc": "Agenzia di stampa e comunicati", "url": "/SUPG.html", "tag": "SP", "icos": ["/SUPG.png"]}, {"nome": "Die Tages", "desc": "Giornale degli Estji", "url": "/DieTages.html", "tag": "DT", "icos": ["/DieTages.png"]}];
   var STATI = [{"id": "ELIN", "nome": "EstjiLinn", "desc": "ELIN", "url": "/EstjiLinn.html", "icos": ["https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiLinn.png"]}, {"id": "EFAL", "nome": "EstjiFall", "desc": "EFAL", "url": "/estjifall.html", "icos": ["https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiFall.png"]}, {"id": "EBHN", "nome": "Estjibhan-Thüringen-Utmadesh", "desc": "EBHN", "url": "/estjibhan.html", "icos": ["https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/EstjiBhan.png"]}, {"id": "LMGU", "nome": "LanMaoGuo", "desc": "LMGU", "url": "/lan-mao-guo.html", "icos": ["https://raw.githubusercontent.com/RETEFORLIVESE/IMG/HEAD/COAT/LanMaoGuo.png"]}];
 
   var shell = document.getElementById('shell');
@@ -453,52 +452,17 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
   }
 
   /* ---- Catena di ripiego immagini ---- */
-  var KEY_ICO = 'ews_app_icone_v1';
-  var icoOk = {};
-  try { icoOk = JSON.parse(localStorage.getItem(KEY_ICO)) || {}; } catch (e) {}
-  function icoList(img) {
-    try { return JSON.parse(img.getAttribute('data-fb')) || []; } catch (e) { return []; }
-  }
-  window._icArm = function (img) {
-    clearTimeout(img._t);
-    if (img.complete && img.naturalWidth) return;
-    img._t = setTimeout(function () { window._icErr(img); }, 10000);
-  };
-  window._icOk = function (img) {
-    clearTimeout(img._t);
-    var list = icoList(img), u = img.getAttribute('src');
-    if (!list.length || icoOk[list[0]] === u) return;
-    icoOk[list[0]] = u;
-    try { localStorage.setItem(KEY_ICO, JSON.stringify(icoOk)); } catch (e) {}
-  };
   window._icErr = function (img) {
-    clearTimeout(img._t);
-    if (!img.parentNode) return;
-    var list = icoList(img);
+    var list = [];
+    try { list = JSON.parse(img.getAttribute('data-fb') || '[]'); } catch (e) {}
     var i = (parseInt(img.getAttribute('data-fi'), 10) || 0) + 1;
     if (i < list.length) {
       img.setAttribute('data-fi', String(i));
       img.src = list[i];
-      window._icArm(img);
-      return;
-    }
-    if (!img.getAttribute('data-rt') && list.length) {
-      /* un secondo giro: copre errori temporanei di rete o di GitHub */
-      img.setAttribute('data-rt', '1');
-      img._t = setTimeout(function () {
-        img.setAttribute('data-fi', '0');
-        img.src = list[0];
-        window._icArm(img);
-      }, 2000);
       return;
     }
     img.outerHTML = esc(img.getAttribute('data-tag') || '?');
   };
-  function precaricaIcone() {
-    var box = document.createElement('div');
-    box.innerHTML = PORTALI.concat(STATI).map(cardHtml).join('');
-    box.querySelectorAll('img[data-fb]').forEach(window._icArm);
-  }
 
   /* ---- Normalizzazione URL interni ---- */
   function normUrl(raw) {
@@ -1095,7 +1059,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
       });
       if (out.length) {
         STATI = out;
-        precaricaIcone();
         if (sh.classList.contains('on') && sh.dataset.mode === 'menu') disegnaMenu();
       }
     }).catch(function () {});
@@ -1123,10 +1086,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     var tag = x.tag || (x.nome || '?').slice(0, 2).toUpperCase();
     var icos = Array.isArray(x.icos) ? x.icos.filter(Boolean) : [];
     var cicCls = 'cic' + (x.full ? ' full' : '');
-    /* parte dall'ultimo indirizzo riuscito, solo se è ancora nella lista */
-    var fi = Math.max(0, icos.indexOf(icoOk[icos[0]]));
     var ic = icos.length
-      ? '<img src="' + esc(icos[fi]) + '" data-fb="' + esc(JSON.stringify(icos)) + '" data-fi="' + fi + '" data-tag="' + esc(tag) + '" alt="" decoding="async" onload="_icOk(this)" onerror="_icErr(this)">'
+      ? '<img src="' + esc(icos[0]) + '" data-fb="' + esc(JSON.stringify(icos)) + '" data-fi="0" data-tag="' + esc(tag) + '" alt="" loading="lazy" decoding="async" onerror="_icErr(this)">'
       : esc(tag);
     return '<button type="button" class="card' + (cur ? ' cur' : '') + '" data-open="' + esc(x.url) + '"><span class="' + cicCls + '">' + ic + '</span><span class="ctxt"><b>' + esc(x.nome) + '</b><small>' + esc(x.desc) + '</small></span></button>';
   }
@@ -1152,7 +1113,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
     }
     h += '<div class="sec"><span>Apri percorso diretto</span></div><form class="gorow" id="goForm"><input id="goIn" placeholder="/esempio.html" autocomplete="off" value="' + esc(tb ? tb.url : START) + '"><button type="submit">Vai</button></form>';
     shBody.innerHTML = h;
-    shBody.querySelectorAll('img[data-fb]').forEach(window._icArm);
     var chk = document.getElementById('chkNewTab');
     if (chk) chk.onchange = function () { menuNewTab = !!chk.checked; };
     var clr = document.getElementById('clrRec');
@@ -1334,7 +1294,6 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:v
   /* ---- Avvio: ripristina le schede salvate (lazy in background) o apri ?p=... ---- */
   caricaStati();
   aggiornaStatoId();
-  setTimeout(precaricaIcone, 1500);
   var q = new URLSearchParams(location.search);
   var pParam = q.get('p');
   var restored = false;
