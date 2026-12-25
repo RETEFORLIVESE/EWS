@@ -10,7 +10,23 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
+// Immagini: i link a GitHub vengono serviti dal sito statico di IMG, senza modificare le pagine.
+// Indirizzo del progetto Vercel delle immagini (senza / finale). Vuoto = convertitore spento.
+const IMG_SITO = 'https://img-one-mauve.vercel.app';
+const IMG_GITHUB = /^\/RETEFORLIVESE\/IMG\/(?:main|HEAD)\//;
+
 self.addEventListener('fetch', e => {
+  const g = new URL(e.request.url);
+  if (IMG_SITO && e.request.method === 'GET' && g.hostname === 'raw.githubusercontent.com' && IMG_GITHUB.test(g.pathname)) {
+    const nuovo = IMG_SITO + g.pathname.replace(IMG_GITHUB, '/');
+    // se il sito non risponde, si torna al link GitHub originale
+    e.respondWith(
+      fetch(nuovo, { mode: 'cors', credentials: 'omit' })
+        .then(res => res.ok ? res : fetch(e.request))
+        .catch(() => fetch(e.request))
+    );
+    return;
+  }
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.indexOf('/api/') === 0) return;
   if (r.mode === 'navigate') {
